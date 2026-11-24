@@ -36,12 +36,14 @@ import torch
 
 from real_corpora import LOADERS, Corpus
 from real_cv import drop_texts, eval_sample, key, make_folds, train_rows
+from tone_ctc import ToneHead, encoder_frames, tone_ctc_loss, tone_targets
 from train_asr import Collator, normalize
 
 SR = 16_000
 LONG = {"zh": "chinese", "en": "english"}
 # Must equal backend/app.py GEN_KWARGS (minus language), so scores match what the app serves.
 DECODE = {"task": "transcribe", "no_repeat_ngram_size": 4, "repetition_penalty": 1.15}
+TONE_HEAD_LR = 1e-3  # fresh linear head; the pretrained network keeps --lr
 
 
 def load_audio(path: str) -> np.ndarray:
@@ -57,18 +59,68 @@ def load_audio(path: str) -> np.ndarray:
 class RowsDataset(torch.utils.data.Dataset):
     """Features and language-tagged labels computed on the fly (no multi-GB feature cache on disk)."""
 
-    def __init__(self, rows: list[dict], processor):
-        self.rows, self.p = rows, processor
+    def __init__(self, rows: list[dict], processor, tone: bool = False):
+        self.rows, self.p, self.tone = rows, processor, tone
 
     def __len__(self) -> int:
         return len(self.rows)
 
     def __getitem__(self, i: int) -> dict:
         r = self.rows[i]
-        feats = self.p.feature_extractor(load_audio(r["audio_path"]), sampling_rate=SR).input_features[0]
+        y = load_audio(r["audio_path"])
+        feats = self.p.feature_extractor(y, sampling_rate=SR).input_features[0]
+        text = normalize(r["text"], r["language"])
         self.p.tokenizer.set_prefix_tokens(language=LONG[r["language"]], task="transcribe")
-        labels = self.p.tokenizer(normalize(r["text"], r["language"])).input_ids
-        return {"input_features": feats, "labels": labels}
+        item = {"input_features": feats, "labels": self.p.tokenizer(text).input_ids}
+        if self.tone:
+            item |= {"tones": tone_targets(text, r["language"]), "frames": encoder_frames(len(y))}
+        return item
+
+
+class ToneCollator:
+    """The usual Whisper batch plus each row's tone sequence and audio length, for the tone loss."""
+
+    def __init__(self, processor) -> None:
+        self.base = Collator(processor)
+
+    def __call__(self, features: list[dict]) -> dict:
+        batch = self.base(features)
+        batch["tones"] = [f["tones"] for f in features]
+        batch["frames"] = [f["frames"] for f in features]
+        return batch
+
+
+def _tone_trainer_class(weight: float):
+    """Seq2SeqTrainer whose loss adds weight * tone CTC on the encoder output (tone_ctc.py)."""
+    from transformers import Seq2SeqTrainer
+
+    class ToneTrainer(Seq2SeqTrainer):
+        _ctc: list[float] = []
+
+        def create_optimizer(self, *args, **kwargs):
+            # The head starts random. At Whisper's fine-tuning rate (1e-5) it would barely move, and the tone
+            # loss would instead bend the encoder toward a random projection. Its own faster rate fixes that.
+            if self.optimizer is None:
+                head = list(self.model.tone_head.parameters())
+                ids = {id(p) for p in head}
+                rest = [p for p in self.model.parameters() if p.requires_grad and id(p) not in ids]
+                self.optimizer = torch.optim.AdamW(
+                    [{"params": rest, "lr": self.args.learning_rate, "weight_decay": self.args.weight_decay},
+                     {"params": head, "lr": TONE_HEAD_LR, "weight_decay": 0.0}], lr=self.args.learning_rate)
+            return self.optimizer
+
+        def compute_loss(self, model, inputs, return_outputs=False, **kwargs):
+            tones, frames = inputs.pop("tones"), inputs.pop("frames")
+            out = model(**inputs)
+            ctc = tone_ctc_loss(model.tone_head(out.encoder_last_hidden_state), tones, frames)
+            self._ctc.append(float(ctc.detach()))
+            if len(self._ctc) == 50:
+                print(f"  tone CTC (mean of last 50 batches): {np.mean(self._ctc):.3f}", flush=True)
+                self._ctc.clear()
+            loss = out.loss + weight * ctc
+            return (loss, out) if return_outputs else loss
+
+    return ToneTrainer
 
 
 def train_fold(rows: list[dict], init: str, out: Path, a) -> None:
@@ -79,17 +131,25 @@ def train_fold(rows: list[dict], init: str, out: Path, a) -> None:
     model.config.forced_decoder_ids = None
     model.config.suppress_tokens = []
     model.generation_config.forced_decoder_ids = None
+    tone = a.tone_weight > 0
+    if tone:
+        model.tone_head = ToneHead(model.config.d_model)  # registered submodule: trained, moved to GPU with the model
     args = Seq2SeqTrainingArguments(
         output_dir=str(out / "ckpt"), per_device_train_batch_size=a.batch_size,
         gradient_accumulation_steps=a.grad_accum, learning_rate=a.lr, num_train_epochs=a.epochs,
         max_steps=a.max_steps, warmup_ratio=0.1, gradient_checkpointing=True, fp16=torch.cuda.is_available(),
         eval_strategy="no", save_strategy="no", logging_steps=10, report_to=[], seed=a.seed,
         remove_unused_columns=False, dataloader_num_workers=0)
-    trainer = Seq2SeqTrainer(model=model, args=args, train_dataset=RowsDataset(rows, processor),
-                             data_collator=Collator(processor), processing_class=processor)
+    trainer_cls = _tone_trainer_class(a.tone_weight) if tone else Seq2SeqTrainer
+    trainer = trainer_cls(model=model, args=args, train_dataset=RowsDataset(rows, processor, tone=tone),
+                          data_collator=ToneCollator(processor) if tone else Collator(processor),
+                          processing_class=processor)
     t0 = time.time()
     trainer.train()
     print(f"  trained {len(rows)} rows in {(time.time() - t0) / 60:.1f} min")
+    if tone:  # training-only head: keep it for inspection, ship a plain Whisper checkpoint
+        torch.save(model.tone_head.state_dict(), out / "tone_head.pt")
+        del model.tone_head
     trainer.save_model(str(out / "model"))
     processor.save_pretrained(str(out / "model"))
 
@@ -134,13 +194,13 @@ def held_out_clips(corpora: list[Corpus], fold: list[str], per_speaker: int, see
     return clips
 
 
-def _compare(rs: list[dict], a: str, b: str) -> dict:
-    """b vs a on the same clips: mean CER, relative cut, paired Wilcoxon, per-clip and per-speaker counts."""
+def _compare(rs: list[dict], a: str, b: str, metric: str = "cer") -> dict:
+    """b vs a on the same clips: mean `metric`, relative cut, paired Wilcoxon, per-clip and per-speaker counts."""
     from scipy.stats import wilcoxon
-    x, y = np.array([r[a]["cer"] for r in rs]), np.array([r[b]["cer"] for r in rs])
+    x, y = np.array([r[a][metric] for r in rs]), np.array([r[b][metric] for r in rs])
     per_spk: dict[str, list[float]] = {}
     for r in rs:
-        per_spk.setdefault(r[b]["speaker"], []).append(r[a]["cer"] - r[b]["cer"])
+        per_spk.setdefault(r[b]["speaker"], []).append(r[a][metric] - r[b][metric])
     return {"cut": float((x.mean() - y.mean()) / x.mean()) if x.mean() else 0.0,
             "p": float(wilcoxon(x, y).pvalue) if len(rs) >= 10 and np.any(x != y) else None,
             "better": int((y < x).sum()), "worse": int((y > x).sum()), "tie": int((y == x).sum()),
@@ -167,6 +227,9 @@ def summarize(out: Path) -> dict:
         report[corpus] = {"clips": len(rs), "speakers": len({r["cv"]["speaker"] for r in rs}), "cer": mean,
                           extra: {t: float(np.mean([r[t][extra] for r in rs])) for t in ("stock", "init", "cv")},
                           "cv_vs_init": vi, "cv_vs_stock": vs}
+        if extra == "ster":  # secondary, pre-registered: tone on the same clips, same paired test
+            report[corpus] |= {"ster_vs_init": _compare(rs, "init", "cv", "ster"),
+                               "ster_vs_stock": _compare(rs, "stock", "cv", "ster")}
         fp = lambda p: f"{p:.2g}" if p is not None else "n/a"
         print(f"| {corpus} | {len(rs)} | {report[corpus]['speakers']} | {mean['stock']:.3f} | {mean['init']:.3f} | "
               f"{mean['cv']:.3f} | {vi['cut'] * 100:+.0f}% | {fp(vi['p'])} | {vs['cut'] * 100:+.0f}% | {fp(vs['p'])} | "
@@ -224,6 +287,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-5)
     ap.add_argument("--max-steps", type=int, default=-1)
     ap.add_argument("--skip-train", action="store_true")
+    ap.add_argument("--tone-weight", type=float, default=0.0,
+                    help="weight of the auxiliary tone CTC loss on the encoder (tone_ctc.py); 0 = off")
     ap.add_argument("--no-text-disjoint", dest="text_disjoint", action="store_false",
                     help="allow training on test transcripts spoken by other speakers (inflates scores)")
     ap.add_argument("--summarize", action="store_true")

@@ -8,6 +8,7 @@ data/
 
 # Model checkpoints and training runs
 runs/
+models/
 checkpoint-*/
 *.safetensors
 *.bin

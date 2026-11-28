@@ -127,7 +127,9 @@ def train_fold(rows: list[dict], init: str, out: Path, a) -> None:
     from transformers import Seq2SeqTrainer, Seq2SeqTrainingArguments, WhisperForConditionalGeneration, WhisperProcessor
 
     processor = WhisperProcessor.from_pretrained(init)
-    model = WhisperForConditionalGeneration.from_pretrained(init)
+    # fp32 master weights: fp16 mixed precision cannot unscale fp16 gradients, and Transformers 5 otherwise
+    # loads checkpoints stored in fp16 (whisper-large-v3-turbo) in fp16.
+    model = WhisperForConditionalGeneration.from_pretrained(init, dtype=torch.float32)
     model.config.forced_decoder_ids = None
     model.config.suppress_tokens = []
     model.generation_config.forced_decoder_ids = None
@@ -139,7 +141,7 @@ def train_fold(rows: list[dict], init: str, out: Path, a) -> None:
         gradient_accumulation_steps=a.grad_accum, learning_rate=a.lr, num_train_epochs=a.epochs,
         max_steps=a.max_steps, warmup_ratio=0.1, gradient_checkpointing=True, fp16=torch.cuda.is_available(),
         eval_strategy="no", save_strategy="no", logging_steps=10, report_to=[], seed=a.seed,
-        remove_unused_columns=False, dataloader_num_workers=0)
+        remove_unused_columns=False, dataloader_num_workers=a.workers, optim=a.optim)
     trainer_cls = _tone_trainer_class(a.tone_weight) if tone else Seq2SeqTrainer
     trainer = trainer_cls(model=model, args=args, train_dataset=RowsDataset(rows, processor, tone=tone),
                           data_collator=ToneCollator(processor) if tone else Collator(processor),
@@ -291,6 +293,12 @@ def main() -> None:
                     help="weight of the auxiliary tone CTC loss on the encoder (tone_ctc.py); 0 = off")
     ap.add_argument("--no-text-disjoint", dest="text_disjoint", action="store_false",
                     help="allow training on test transcripts spoken by other speakers (inflates scores)")
+    ap.add_argument("--optim", default="adamw_torch",
+                    help="Trainer optimizer; 'adafactor' needs about half the memory of AdamW for large models")
+    ap.add_argument("--workers", type=int, default=0, help="DataLoader workers decoding audio in parallel")
+    ap.add_argument("--final", action="store_true",
+                    help="train ONE model on every patient (nothing held out, nothing scored) for the app; "
+                         "its expected accuracy is the cross-validated result of the same settings")
     ap.add_argument("--summarize", action="store_true")
     a = ap.parse_args()
 
@@ -305,6 +313,13 @@ def main() -> None:
     for c in corpora:
         print(f"{c.name} ({c.language}): {len(c.dysarthric)} dysarthric speakers / {c.n_utts('dysarthric')} clips, "
               f"{len(c.control)} controls / {c.n_utts('control')} clips")
+    if a.final:
+        sims = [(Path(a.sim_zh), "zh", a.sim_n), (Path(a.sim_en), "en", a.sim_n)]
+        rows = train_rows(corpora, [], a.per_speaker, a.controls_per_speaker, sims, seed=a.seed)
+        print(f"final model: {len(rows)} training rows from every patient")
+        train_fold(rows, a.init, out / "final", a)
+        print(f"saved {out / 'final' / 'model'}  (serve it with OWNVOICE_MODEL={out / 'final' / 'model'})")
+        return
     folds = make_folds(corpora, a.k, a.seed)
     out.mkdir(parents=True, exist_ok=True)
     (out / "folds.json").write_text(json.dumps(folds, indent=1), encoding="utf-8")

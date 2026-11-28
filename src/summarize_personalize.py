@@ -26,11 +26,11 @@ def holm(ps: list[float | None]) -> list[float | None]:
     return out
 
 
-def per_patient(rows: list[dict], lr_of: dict) -> dict[str, dict[str, dict[str, float]]]:
-    """patient -> condition -> {cer, ster}, seeds averaged. Uses the chosen lr for trained runs."""
+def per_patient(rows: list[dict], lr: float) -> dict[str, dict[str, dict[str, float]]]:
+    """patient -> condition -> {cer, ster}, seeds averaged. Trained runs at other lrs (tuning) are dropped."""
     acc: dict = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r in rows:
-        if r["k"] and r["lr"] != lr_of.get(r["patient"], r["lr"]):
+        if r["k"] and r["lr"] != lr:
             continue
         acc[r["patient"]][r["condition"]][r["seed"]].append((r["cer"], r["ster"]))
     out = {}
@@ -56,7 +56,7 @@ def summarize(path: Path) -> dict:
     # Most common lr among non-tuning runs = the chosen one (tuning patients also ran the other lr).
     main_lrs = [r["lr"] for r in rows if r["k"] and r["role"] == "headline"]
     lr = max(set(main_lrs), key=main_lrs.count) if main_lrs else (trained_lrs[0] if trained_lrs else 0.0)
-    pp = per_patient(rows, defaultdict(lambda: lr))
+    pp = per_patient(rows, lr)
     band = {r["patient"]: r["band"] for r in rows}
     head = sorted(p for p in pp if any(r["patient"] == p and r["role"] == "headline" for r in rows))
     conds = sorted({c for v in pp.values() for c in v}, key=lambda c: (c.startswith("other"), int("".join(filter(str.isdigit, c)) or 0)))

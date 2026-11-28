@@ -47,10 +47,12 @@ and STER counted a tone error that never happened:
 
     一起去 -> 一些去    一 is yi4 in the reference, yi1 in the hypothesis
 
-On the 2026-10-20 MDSC run this was 21% of OwnVoice's STER tone errors and 10%
-of stock Whisper's, so it penalised the better transcript more. A tone error
-now requires the aligned characters to differ: the same character cannot be a
-wrong word. TER and the syllable error rate are unchanged.
+On the 2026-10-20 MDSC run this was 4 of 144 OwnVoice tone errors (3%) and 3
+of 154 stock Whisper ones (2%): patients' STER 0.121 -> 0.117 (stock) and
+0.089 -> 0.084 (OwnVoice), recomputed with summarize_mdsc.py --rescore. (An
+early estimate of 21% / 10% skipped the scoring normalisation and was wrong.)
+A tone error now requires the aligned characters to differ: the same character
+cannot be a wrong word. TER and the syllable error rate are unchanged.
 
 CER was never affected: jiwer aligns properly.
 """

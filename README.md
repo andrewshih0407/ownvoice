@@ -2,7 +2,7 @@
 
 **Tone-aware speech recognition for Mandarin speakers with dysarthria.**
 
-🌐 **Website:** https://ownvoice.vercel.app · **Research demo:** https://ownvoice.vercel.app/research/
+🌐 **Website:** https://ownvoice.dev · **Research demo:** https://ownvoice.dev/research/
 **Hosted demo (model runs here):** https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app ·
 **Model:** https://huggingface.co/anonymous6623/ownvoice-asr
 
@@ -33,7 +33,7 @@ Streamlit demo uploads the audio you give it to that server.
 | Tone metrics (CER / TER / **STER**) | working, regression-tested |
 | Dysarthria-robust ASR (fine-tuned whisper-small) | **working**; tested on simulated *and* real patient speech |
 | API (`/health`, `/simulate`, `/transcribe`, `/transcribe_chunk`) | working |
-| Website ([ownvoice.vercel.app](https://ownvoice.vercel.app)) | working, deployed |
+| Website ([ownvoice.dev](https://ownvoice.dev)) | working, deployed |
 | Chrome extension (live captions in a side panel) | working with a model server on your own machine; mic path verified, tab capture untested |
 | Phone app | **designed, not built** (see [`app/`](app/)) |
 | Voice restoration | **not built**; the voice-conversion attempt failed and is documented |
@@ -80,8 +80,9 @@ pre-registered in [`src/eval_mdsc.py`](src/eval_mdsc.py) before any result exist
 CER above 1 means stock Whisper output more wrong characters than the sentence had
 (it often hallucinates English or extra words).
 
-**25% fewer character errors on real dysarthric speech** (paired Wilcoxon p ≈ 1e-15).
-OwnVoice was better for 20 of 21 speakers and slightly worse for one (DM0017, mild).
+**25% fewer character errors on real dysarthric speech.** OwnVoice was better for 20 of
+21 speakers and slightly worse for one (DM0017, mild); paired Wilcoxon across the 21
+speakers, p ≈ 2e-6.
 
 Caveats that go with this number every time:
 
@@ -89,8 +90,8 @@ Caveats that go with this number every time:
   (plausibly adaptation to Taiwanese-Mandarin text and fewer stock hallucinations).
 - **Absolute error is still high:** 57% overall, 94% for severe speakers. Severe speech
   is not yet usable as captions.
-- Tone error (STER) also fell, 0.121 → 0.089 overall, but this is exploratory and was
-  not tested for significance. Severe: 0.166 → 0.141.
+- Tone error (STER) also fell, 0.117 → 0.084 overall, but this is exploratory and was
+  not tested for significance. Severe: 0.153 → 0.132.
 - The material is short smart-home commands, and the causes (CP, Wilson's) differ from
   the stroke, Parkinson's and oral-cancer population we target.
 
@@ -263,7 +264,7 @@ src/          simulation, metrics, training, evaluation
   speaker_sim.py      WavLM x-vector speaker identity calibration
 
 backend/      FastAPI: /health, /simulate, /transcribe, /transcribe_chunk
-product-site/ the website at ownvoice.vercel.app (static; serves the research demo at /research/)
+product-site/ the website at ownvoice.dev (static; serves the research demo at /research/)
 site/         research demo source: React + Vite + TypeScript, three.js, GSAP, Lenis
 extension/    Chrome extension: live captions from the mic or a tab
 app/          phone app design (screens and build plan; not built yet)

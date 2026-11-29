@@ -52,7 +52,13 @@ from metrics import score  # noqa: E402
 TARGET_SR = 16_000
 MAX_SECONDS = float(os.environ.get("OWNVOICE_MAX_SECONDS", 30))
 MAX_UPLOAD_BYTES = int(os.environ.get("OWNVOICE_MAX_BYTES", 25 * 1024 * 1024))
-TUNED_DIR = os.environ.get("OWNVOICE_MODEL", str(ROOT / "runs" / "asr_v1"))
+# Default: the multilingual model trained on every real patient (Mandarin MDSC + English TORGO,
+# src/train_real_cv.py --final). Falls back to the October simulated-only Mandarin model.
+_FINAL_MODEL = ROOT / "runs" / "final_small" / "final" / "model"
+TUNED_DIR = os.environ.get(
+    "OWNVOICE_MODEL",
+    str(_FINAL_MODEL if (_FINAL_MODEL / "config.json").is_file() else ROOT / "runs" / "asr_v1"),
+)
 BASE_MODEL = os.environ.get("OWNVOICE_BASE_MODEL", "openai/whisper-small")
 # Low-latency backbone for live mic mode. whisper-base is ~6x smaller than
 # small, which is the only way to get a response back inside a second or two on
@@ -69,13 +75,31 @@ CHUNK_MAX_SECONDS = float(os.environ.get("OWNVOICE_CHUNK_MAX_SECONDS", 12))
 # instead, with CORS below covering the cross-origin case.
 WEB_DIR = Path(os.environ.get("OWNVOICE_WEB", ROOT / "backend" / "web"))
 
+# Speech languages the model was trained on. Clients pick one per request (form field
+# `language`); the default keeps older clients, which never send it, on Mandarin.
+LANGUAGES = ("zh", "en")
+# Beam width used for every published number (transformers 5.14.1's ASR pipeline default).
+# Set explicitly so accuracy does not depend on the installed transformers version:
+# greedy decoding measured CER 0.189 instead of 0.159 on the same 420 patient clips.
+NUM_BEAMS = int(os.environ.get("OWNVOICE_BEAMS", 5))
 GEN_KWARGS = {
-    "language": "zh",
     "task": "transcribe",
     # Not defaults — see module docstring.
     "no_repeat_ngram_size": 4,
     "repetition_penalty": 1.15,
 }
+
+
+def _gen_kwargs(which: str, language: str) -> dict:
+    """Decoding settings for one request. Fast mode stays greedy: it exists for latency."""
+    beams = 1 if which == "fast" else NUM_BEAMS
+    return {**GEN_KWARGS, "language": language, "num_beams": beams}
+
+
+def _check_language(language: str) -> str:
+    if language not in LANGUAGES:
+        raise HTTPException(400, f"language must be one of {list(LANGUAGES)}")
+    return language
 
 app = FastAPI(title="OwnVoice API", version="0.1.0")
 
@@ -198,15 +222,28 @@ async def _read_audio(upload: UploadFile, max_seconds: float | None = None) -> n
     return (y / peak * 0.95).astype(np.float32)
 
 
-def _transcribe(which: str, y: np.ndarray) -> str:
+def _transcribe(which: str, y: np.ndarray, language: str = "zh") -> str:
     pipe = _get_pipe(which)
     out = pipe(
-        {"raw": y, "sampling_rate": TARGET_SR}, generate_kwargs=GEN_KWARGS
+        {"raw": y, "sampling_rate": TARGET_SR}, generate_kwargs=_gen_kwargs(which, language)
     )
     return (out.get("text") if isinstance(out, dict) else str(out)) or ""
 
 
-def _scores(reference: str, hypothesis: str) -> dict:
+def _scores_en(reference: str, hypothesis: str) -> dict:
+    """English: word and character error rate on lowercased, punctuation-free text (as in training)."""
+    import jiwer
+    from train_asr import normalize as normalize_lang
+
+    ref, hyp = normalize_lang(reference, "en"), normalize_lang(hypothesis, "en")
+    if not ref:
+        return {"cer": 0.0, "wer": 0.0}
+    return {"cer": round(jiwer.cer(ref, hyp), 4), "wer": round(jiwer.wer(ref, hyp), 4)}
+
+
+def _scores(reference: str, hypothesis: str, language: str = "zh") -> dict:
+    if language == "en":
+        return _scores_en(reference, hypothesis)
     s = score(normalize(reference), normalize(hypothesis))
     return {
         "cer": round(s.cer, 4),
@@ -271,6 +308,8 @@ def health() -> dict:
         "fast_model": FAST_MODEL,
         # False means the A/B comparison is meaningless — see _tuned_is_distinct.
         "tuned_is_distinct_from_base": _tuned_is_distinct(),
+        "languages": list(LANGUAGES),
+        "num_beams": NUM_BEAMS,
         "simulator_full": pyworld_available(),
         "severities": list(SEVERITY),
         "max_seconds": MAX_SECONDS,
@@ -317,28 +356,36 @@ async def transcribe_endpoint(
     file: UploadFile = File(...),
     reference: Optional[str] = Form(None),
     baseline: bool = Form(True),
+    language: str = Form("zh"),
 ) -> dict:
-    """Transcribe with the fine-tuned model, and optionally stock Whisper."""
+    """Transcribe with the fine-tuned model, and optionally stock Whisper.
+
+    `language` is the speech language, "zh" (Mandarin, default) or "en" (English).
+    Tone scoring (STER, tone_diff) applies to Mandarin only.
+    """
+    _check_language(language)
     y = await _read_audio(file)
 
     t0 = time.perf_counter()
-    tuned_text = _transcribe("tuned", y)
+    tuned_text = _transcribe("tuned", y, language)
     result: dict = {
         "transcript": tuned_text.strip(),
+        "language": language,
         "duration_s": round(len(y) / TARGET_SR, 2),
         "device": _device(),
     }
 
     if baseline:
-        result["baseline_transcript"] = _transcribe("base", y).strip()
+        result["baseline_transcript"] = _transcribe("base", y, language).strip()
 
     if reference and reference.strip():
-        result["scores"] = _scores(reference, tuned_text)
+        result["scores"] = _scores(reference, tuned_text, language)
         if baseline:
             result["baseline_scores"] = _scores(
-                reference, result["baseline_transcript"]
+                reference, result["baseline_transcript"], language
             )
-        result["tone_diff"] = _tone_diff(reference, tuned_text)
+        if language == "zh":
+            result["tone_diff"] = _tone_diff(reference, tuned_text)
 
     result["elapsed_ms"] = round((time.perf_counter() - t0) * 1000)
     return result
@@ -348,8 +395,9 @@ async def transcribe_endpoint(
 async def transcribe_chunk_endpoint(
     file: UploadFile = File(...),
     mode: str = Form("tuned"),
+    language: str = Form("zh"),
 ) -> dict:
-    """One segment of live microphone audio -> text.
+    """One segment of live microphone audio -> text, in `language` ("zh" default, or "en").
 
     Deliberately NOT /transcribe with different arguments. That endpoint runs
     two models and optionally scores against a reference, which is the right
@@ -365,16 +413,18 @@ async def transcribe_chunk_endpoint(
     """
     if mode not in ("tuned", "fast"):
         raise HTTPException(400, "mode must be 'tuned' or 'fast'")
+    _check_language(language)
 
     y = await _read_audio(file, max_seconds=CHUNK_MAX_SECONDS)
     t0 = time.perf_counter()
-    text = _transcribe(mode, y).strip()
+    text = _transcribe(mode, y, language).strip()
     elapsed_ms = round((time.perf_counter() - t0) * 1000)
     duration_s = round(len(y) / TARGET_SR, 2)
 
     return {
         "transcript": text,
         "mode": mode,
+        "language": language,
         "model": FAST_MODEL if mode == "fast" else TUNED_DIR,
         "duration_s": duration_s,
         "elapsed_ms": elapsed_ms,

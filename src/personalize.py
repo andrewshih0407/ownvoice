@@ -186,14 +186,14 @@ def train_adapter(base, processor, rows: list[dict], lr: float, seed: int, a, de
     return merged, steps, float(loss.detach())
 
 
-def transcribe(model, processor, feats: list[np.ndarray], device: str, bs: int = 8) -> list[str]:
+def transcribe(model, processor, feats: list[np.ndarray], device: str, bs: int = 8, num_beams: int = 1) -> list[str]:
     import torch
     out = []
     with torch.no_grad():
         for i in range(0, len(feats), bs):
             x = torch.tensor(np.stack(feats[i:i + bs])).to(device)
             with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
-                ids = model.generate(input_features=x, **DECODE)
+                ids = model.generate(input_features=x, **DECODE, num_beams=num_beams)
             out += processor.batch_decode(ids, skip_special_tokens=True)
     return out
 
@@ -263,7 +263,7 @@ def run_one(spk: str, condition: str, k: int, seed: int, lr: float, train: list[
         from train_real_cv import load_audio
         ctx["feats"] = {spk: [ctx["processor"].feature_extractor(load_audio(str(u[1])), sampling_rate=16_000)
                               .input_features[0] for u in test]}
-    hyps = transcribe(model, ctx["processor"], ctx["feats"][spk], ctx["device"])
+    hyps = transcribe(model, ctx["processor"], ctx["feats"][spk], ctx["device"], num_beams=a.num_beams)
     from train_real_cv import score
     corpus = ctx["corpus"]
     with ctx["out"].open("a", encoding="utf-8") as fh:
@@ -275,7 +275,7 @@ def run_one(spk: str, condition: str, k: int, seed: int, lr: float, train: list[
                 "condition": condition, "k": k, "seed": seed, "lr": lr, "donor": donor,
                 "train_ids": [t[0] for t in train], "steps": steps, "final_loss": loss,
                 "clip": u[0], "ref": u[2], "hyp": h, **s,
-                "base": ctx["base_path"], "rank": a.rank, "commit": ctx["commit"]}, ensure_ascii=False) + "\n")
+                "base": ctx["base_path"], "rank": a.rank, "num_beams": a.num_beams, "commit": ctx["commit"]}, ensure_ascii=False) + "\n")
     ctx["done"].add(keyt)
     cer = np.mean([score(u[2], h, "zh")["cer"] for u, h in zip(test, hyps)])
     print(f"  {spk} {condition:>9} seed {seed} lr {lr:g}: CER {cer:.3f}  ({steps} steps, {time.time() - t0:.0f}s)",
@@ -315,6 +315,8 @@ def main() -> None:
     ap.add_argument("--step-cap", type=int, default=250)
     ap.add_argument("--max-steps", type=int, default=0, help="fixed steps per run (smoke test)")
     ap.add_argument("--test-limit", type=int, default=0, help="score only N test clips (smoke test)")
+    ap.add_argument("--num-beams", type=int, default=1,
+                    help="1 = greedy (pre-registered). 5 = exploratory beam decode; use its own --out")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--smoke", action="store_true", help="1 patient, K=10, 3 steps, 2 clips")
     ap.add_argument("--summarize", action="store_true")

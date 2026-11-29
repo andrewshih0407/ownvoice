@@ -68,3 +68,11 @@ choice of decoder, because both arms share it.
 Reporting: quote Andrew's shared model as 0.1895 greedy / 0.1587 beam-5 when comparing it with
 adapter results, never 0.159 next to a greedy adapter number. Exploratory, if time allows:
 decode the stage-4 K0 and own-K40 models with `num_beams=5` too.
+
+## Exploratory addition (2026-11-29, 14:00, before any stage-4 adapter result was read)
+
+`personalize.py --num-beams 5` (default 1 = greedy, unchanged). After the pre-registered stage 4
+finishes, rerun K0, own K40 and other K40 (seed 0, the lr stage 4 chose) on the fold bases
+with 5 beams into `runs/personalize_folds_beam5`. Question: does the adapter's gain survive
+the stronger decoder that reproduces Andrew's 0.1587? Exploratory: reported beside the greedy
+headline, never in place of it.

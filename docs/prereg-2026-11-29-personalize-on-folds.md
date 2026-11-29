@@ -48,3 +48,23 @@ product decision (skip the 40-sentence onboarding step), not a failure.
 
 Caveats as in the asr_v1 run: closed-vocabulary smart-home commands, likely one recording
 session per patient, 20 test clips per patient.
+
+## Amendment 1 (2026-11-29, 13:00, before any adapter was trained on a fold model)
+
+The positive control failed: our k0 decode of the fold models gave mean CER 0.1895, not 0.159.
+The cause is the decoding, not the weights. Andrew's predictions came from the transformers
+5.14.1 ASR pipeline, which used `num_beams=5`; `personalize.py` decodes greedily (the
+pre-registered app decoding, used for every stage 1–3 number). Decoding his fold models with
+`num_beams=5` reproduces his predictions on 840/840 clips (base and tone runs) and his CER
+exactly (0.1587). Greedy gives 0.1895. Andrew confirmed independently that the hashes match and
+that fold 0 re-decodes to his predictions byte for byte. Details: the run log, sections
+"Tone fold models: k0 decode check" and "Cause of the positive-control gap".
+
+Change: the positive-control reference becomes the greedy reproduction, **0.1895 ± 0.02**, and
+stage 4 keeps greedy decoding, so it uses the same decoding as stages 1–3 and the app. Nothing
+else changes. The headline (own K40 vs K0, both greedy on the same base) is unaffected by the
+choice of decoder, because both arms share it.
+
+Reporting: quote Andrew's shared model as 0.1895 greedy / 0.1587 beam-5 when comparing it with
+adapter results, never 0.159 next to a greedy adapter number. Exploratory, if time allows:
+decode the stage-4 K0 and own-K40 models with `num_beams=5` too.

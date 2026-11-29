@@ -165,3 +165,24 @@ Keep `docs/personalization-log.md` (do not commit it):
 - **Per stage:** start and end time, seconds per run, processes closed, errors and fixes, and the
   full tables printed by `--summarize`, pasted verbatim.
 - When everything is finished, put **ALL STAGES DONE** on the first line.
+
+## Part 3: stage 4, adapters on Andrew's fold models (agent)
+
+Pre-registration: `docs/prereg-2026-11-29-personalize-on-folds.md`. Read it first. Same rules as
+Part 2. Start only after stages 1–3 are done.
+
+1. `git pull` on `feat/personalize` (this adds `--fold-models`). Rerun `python test_personalize.py`.
+2. The owner puts Andrew's CV run folder on this PC (from Google Drive). It must contain
+   `folds.json` and `fold0/model` … `fold3/model`, each with `config.json` and
+   `model.safetensors`. Check every fold folder before starting; if Andrew gave a SHA-256 for a
+   file, verify it (`certutil -hashfile <file> SHA256` in PowerShell).
+3. From `src/`, in the background:
+   ```
+   python personalize.py --fold-models <that folder> --out ../runs/personalize_folds
+   python personalize.py --summarize --out ../runs/personalize_folds
+   ```
+   Then, if time allows: the same first command with `--ks 10 40 160 --seeds 0 1 2`, and summarize again.
+4. **Positive control before anything else:** after the first patients' `k0` lines, compare the
+   mean k0 CER with Andrew's 0.159 (over all 21 patients when complete). If it is off by more
+   than 0.02, stop and write down the mismatch; don't interpret adapter results.
+5. Log it in `docs/personalization-log.md` under "Stage 4", same format as before.

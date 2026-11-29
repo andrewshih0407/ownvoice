@@ -103,11 +103,20 @@ def tuning_patients(corpus: Corpus) -> list[str]:
     return picks
 
 
-def donor_for(corpus: Corpus, spk: str, seed: int) -> str:
-    """Another patient, same severity band when one exists."""
+def donor_for(corpus: Corpus, spk: str, seed: int, group: set[str] | None = None) -> str:
+    """Another patient, same severity band when one exists.
+
+    With `group` (fold bases: the patients held out of spk's fold model), the donor comes from
+    that group first, so the base never heard the donor either.
+    """
     band = corpus.severity.get(spk)
-    same = sorted(s for s in corpus.dysarthric if s != spk and corpus.severity.get(s) == band)
-    pool = same or sorted(s for s in corpus.dysarthric if s != spk)
+    others = sorted(s for s in corpus.dysarthric if s != spk)
+    tiers = []
+    if group:
+        g = [s for s in others if s in group]
+        tiers += [[s for s in g if corpus.severity.get(s) == band], g]
+    tiers += [[s for s in others if corpus.severity.get(s) == band], others]
+    pool = next(t for t in tiers if t)
     return random.Random(f"donor:{spk}:{seed}").choice(pool)
 
 
@@ -205,11 +214,44 @@ def done_runs(path: Path) -> set[tuple]:
     return {(r["patient"], r["condition"], r["seed"], r["lr"]) for r in map(json.loads, path.open(encoding="utf-8"))}
 
 
+def fold_bases(fold_dir: Path) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Andrew's CV run (train_real_cv.py --out DIR): each MDSC patient -> the fold model that never heard them.
+
+    Returns (patient -> model path, patient -> the patients held out with them).
+    """
+    folds = json.loads((fold_dir / "folds.json").read_text(encoding="utf-8"))
+    bases, groups = {}, {}
+    for i, fold in enumerate(folds):
+        spks = {k.split(":", 1)[1] for k in fold if k.startswith("mdsc:")}
+        model = fold_dir / f"fold{i}" / "model"
+        if spks and not (model / "config.json").is_file():
+            raise SystemExit(f"missing fold model {model}")
+        for s in spks:
+            bases[s], groups[s] = str(model), spks
+    return bases, groups
+
+
+def use_base(ctx: dict, spk: str) -> None:
+    """Load the base for spk (one fixed base, or its held-out fold model), keeping one in memory."""
+    path = ctx["bases"].get(spk, ctx["default_base"])
+    if ctx.get("base_path") == path:
+        return
+    from transformers import WhisperForConditionalGeneration, WhisperProcessor
+    ctx["base"] = None
+    ctx["processor"] = WhisperProcessor.from_pretrained(path)
+    base = WhisperForConditionalGeneration.from_pretrained(path)
+    base.config.forced_decoder_ids = None
+    base.generation_config.forced_decoder_ids = None
+    ctx["base"], ctx["base_path"] = base.to(ctx["device"]).eval(), path
+    print(f"  base for {spk}: {path}", flush=True)
+
+
 def run_one(spk: str, condition: str, k: int, seed: int, lr: float, train: list[Utt], donor: str | None,
             ctx: dict, a) -> None:
     keyt = (spk, condition, seed, lr)
     if keyt in ctx["done"]:
         return
+    use_base(ctx, spk)
     t0 = time.time()
     steps, loss = 0, None
     if k == 0:
@@ -233,7 +275,7 @@ def run_one(spk: str, condition: str, k: int, seed: int, lr: float, train: list[
                 "condition": condition, "k": k, "seed": seed, "lr": lr, "donor": donor,
                 "train_ids": [t[0] for t in train], "steps": steps, "final_loss": loss,
                 "clip": u[0], "ref": u[2], "hyp": h, **s,
-                "base": a.base, "rank": a.rank, "commit": ctx["commit"]}, ensure_ascii=False) + "\n")
+                "base": ctx["base_path"], "rank": a.rank, "commit": ctx["commit"]}, ensure_ascii=False) + "\n")
     ctx["done"].add(keyt)
     cer = np.mean([score(u[2], h, "zh")["cer"] for u, h in zip(test, hyps)])
     print(f"  {spk} {condition:>9} seed {seed} lr {lr:g}: CER {cer:.3f}  ({steps} steps, {time.time() - t0:.0f}s)",
@@ -256,6 +298,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mdsc", default="../data/mdsc/extracted", help="folder holding Uncontrol/ and Control/")
     ap.add_argument("--base", default="../runs/asr_v1")
+    ap.add_argument("--fold-models", default=None,
+                    help="train_real_cv.py output dir (folds.json + fold*/model): each patient's base is the "
+                         "fold model that held them out; overrides --base for MDSC patients")
     ap.add_argument("--out", default="../runs/personalize")
     ap.add_argument("--patients", nargs="*", default=None)
     ap.add_argument("--ks", type=int, nargs="*", default=[10, 40, 160])
@@ -292,18 +337,17 @@ def main() -> None:
     print(f"{len(patients)} patients, tuning patients {tune}, K {a.ks}, seeds {a.seeds}")
 
     import torch
-    from transformers import WhisperForConditionalGeneration, WhisperProcessor
     device = pick_device(a.device)
-    processor = WhisperProcessor.from_pretrained(a.base)
-    base = WhisperForConditionalGeneration.from_pretrained(a.base)
-    base.config.forced_decoder_ids = None
-    base.generation_config.forced_decoder_ids = None
-    base.to(device).eval()
+    bases, groups = fold_bases(Path(a.fold_models)) if a.fold_models else ({}, {})
+    if a.fold_models:
+        missing = [s for s in patients + tune if s not in bases]
+        if missing:
+            raise SystemExit(f"patients not in folds.json: {missing}")
     out_dir.mkdir(parents=True, exist_ok=True)
     meta = {"commit": git_commit(), "args": vars(a), "device": device, "torch": torch.__version__,
             "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     (out_dir / f"meta_{time.strftime('%Y%m%d_%H%M%S')}.json").write_text(json.dumps(meta, indent=1))
-    ctx = {"base": base, "processor": processor, "device": device, "corpus": corpus, "test": test,
+    ctx = {"bases": bases, "default_base": a.base, "device": device, "corpus": corpus, "test": test,
            "tune": set(tune), "out": out, "done": done_runs(out), "feats": {}, "commit": meta["commit"]}
 
     if a.lr is None and not a.skip_tune:
@@ -325,7 +369,7 @@ def main() -> None:
                     continue
                 run_one(spk, f"own{k}", k, seed, lr, draw(pool, k, spk, seed), None, ctx, a)
             if a.control:
-                donor = donor_for(corpus, spk, seed)
+                donor = donor_for(corpus, spk, seed, groups.get(spk))
                 dpool = enrollment_pool(corpus, donor, test, avoid=spk)
                 run_one(spk, f"other{CONTROL_K}", CONTROL_K, seed, lr, draw(dpool, CONTROL_K, donor, seed), donor, ctx, a)
     print(f"done. python personalize.py --summarize --out {a.out}" + (" --smoke" if a.smoke else ""))

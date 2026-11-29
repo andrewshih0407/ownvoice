@@ -4,7 +4,10 @@ run: cd src && python test_personalize.py
 """
 from pathlib import Path
 
-from personalize import donor_for, draw, enrollment_pool, test_sets, tuning_patients
+import json
+import tempfile
+
+from personalize import donor_for, draw, enrollment_pool, fold_bases, test_sets, tuning_patients
 from real_corpora import Corpus
 from train_asr import normalize
 
@@ -42,6 +45,19 @@ def main() -> None:
         assert not texts & {normalize(u[2]) for u in dpool}, "donor clip says a target test text"
     tune = tuning_patients(c)
     assert tune == tuning_patients(c) and [c.severity[s] for s in tune] == ["mild", "moderate", "severe"]
+    # fold bases: each patient maps to the fold that held them out; donors stay inside that fold
+    with tempfile.TemporaryDirectory() as d:
+        folds = [["mdsc:DF0000", "mdsc:DF0002", "mdsc:DF0004", "torgo:F01"], ["mdsc:DF0001", "mdsc:DF0003", "mdsc:DF0005"]]
+        Path(d, "folds.json").write_text(json.dumps(folds))
+        for i in range(2):
+            Path(d, f"fold{i}", "model").mkdir(parents=True)
+            Path(d, f"fold{i}", "model", "config.json").write_text("{}")
+        bases, groups = fold_bases(Path(d))
+        assert bases["DF0000"].endswith("fold0/model") and bases["DF0001"].endswith("fold1/model")
+        assert "F01" not in bases and groups["DF0002"] == {"DF0000", "DF0002", "DF0004"}
+        for spk in c.dysarthric:
+            d_ = donor_for(c, spk, 0, groups[spk])
+            assert d_ != spk and d_ in groups[spk], (spk, d_)
     print("all personalize checks pass")
 
 

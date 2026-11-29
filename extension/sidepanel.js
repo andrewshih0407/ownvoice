@@ -42,7 +42,8 @@ const PREROLL_FRAMES = 4;
 // words but keeps the screen close to what is being said now.
 const MAX_QUEUED = 2;
 
-const DEFAULTS = { apiBase: "http://localhost:7860", mode: "tuned", lang: "en" };
+// lang = the panel's UI language; speech = the language being spoken, sent to the model.
+const DEFAULTS = { apiBase: "http://localhost:7860", mode: "tuned", lang: "en", speech: "zh" };
 
 const STR = {
   en: {
@@ -51,6 +52,7 @@ const STR = {
     waiting: "Captions appear here.", listening: "Listening…",
     transcribing: "transcribing…", silence: "(silence)", skipped: "(skipped, falling behind)",
     tuned: "Adapted model", fast: "Fast mode",
+    speechZh: "Mandarin speech", speechEn: "English speech",
     settings: "Settings", clear: "Clear",
     noApi: "Cannot reach the model server. Open Settings and check the address.",
     micDenied: "Microphone permission denied. Allow it and try again.",
@@ -64,6 +66,7 @@ const STR = {
     waiting: "字幕會顯示在這裡。", listening: "聆聽中…",
     transcribing: "辨識中…", silence: "（無語音）", skipped: "（已略過，處理不及）",
     tuned: "微調模型", fast: "快速模式",
+    speechZh: "國語語音", speechEn: "英語語音",
     settings: "設定", clear: "清除",
     noApi: "無法連線至模型伺服器。請開啟設定並檢查位址。",
     micDenied: "麥克風權限遭拒。請允許後再試一次。",
@@ -159,6 +162,7 @@ function send(pcm, rate) {
   const fd = new FormData();
   fd.append("file", wav, "chunk.wav");
   fd.append("mode", cfg.mode);
+  fd.append("language", cfg.speech);
 
   queue = queue
     .then(() => {
@@ -321,6 +325,8 @@ function renderLabels() {
   $("srcTab").textContent = t().tab;
   $("modeTuned").textContent = t().tuned;
   $("modeFast").textContent = t().fast;
+  $("speechZh").textContent = t().speechZh;
+  $("speechEn").textContent = t().speechEn;
   $("settings").textContent = t().settings;
   $("clear").textContent = t().clear;
   $("empty").textContent = recording ? t().listening : t().waiting;
@@ -348,6 +354,7 @@ async function warmUp() {
   const fd = new FormData();
   fd.append("file", encodeWav(pcm, TARGET_SR), "warm.wav");
   fd.append("mode", cfg.mode);
+  fd.append("language", cfg.speech);
   try {
     await fetch(cfg.apiBase.replace(/\/+$/, "") + "/transcribe_chunk",
       { method: "POST", body: fd });
@@ -359,8 +366,14 @@ async function init() {
   selectGroup(".src", source, "src");
   selectGroup(".mode", cfg.mode, "mode");
   selectGroup(".lang", cfg.lang, "lang");
+  selectGroup(".speech", cfg.speech, "speech");
   renderLabels();
 
+  document.querySelectorAll(".speech").forEach((b) => b.onclick = async () => {
+    cfg.speech = b.dataset.speech;
+    await chrome.storage.sync.set({ speech: cfg.speech });
+    selectGroup(".speech", cfg.speech, "speech");
+  });
   document.querySelectorAll(".src").forEach((b) => b.onclick = () => {
     if (recording) return;
     source = b.dataset.src;

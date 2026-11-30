@@ -53,7 +53,7 @@ def main() -> None:
             Path(d, f"fold{i}", "model").mkdir(parents=True)
             Path(d, f"fold{i}", "model", "config.json").write_text("{}")
         bases, groups = fold_bases(Path(d))
-        assert bases["DF0000"].endswith("fold0/model") and bases["DF0001"].endswith("fold1/model")
+        assert Path(bases["DF0000"]).as_posix().endswith("fold0/model") and Path(bases["DF0001"]).as_posix().endswith("fold1/model")
         assert "F01" not in bases and groups["DF0002"] == {"DF0000", "DF0002", "DF0004"}
         for spk in c.dysarthric:
             d_ = donor_for(c, spk, 0, groups[spk])

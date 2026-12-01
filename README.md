@@ -304,6 +304,15 @@ authorisation.
 
 ## Licence
 
-Code is [MIT](LICENSE). Datasets and derived model weights carry their own
-terms — several are non-commercial, and anything trained on them inherits that.
-See the note in [`LICENSE`](LICENSE).
+Code is released under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use,
+study, change and share for any non-commercial purpose, including research, education,
+personal use, and use by charities, schools, hospitals and public institutions. Commercial
+use needs permission from the copyright holders. Versions published before this change
+remain under MIT.
+
+Contributions are welcome. By opening a pull request you agree that your contribution is
+licensed under the same terms, and that the copyright holders may also license it under
+other terms.
+
+Datasets and derived model weights carry their own terms. Several are non-commercial, and
+anything trained on them inherits that. See the note in [`LICENSE`](LICENSE).

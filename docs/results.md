@@ -1,5 +1,38 @@
 # Results log
 
+> ## Per-patient personalization (LoRA on 40 of a patient's own recordings), 2026-11-28/29
+>
+> Can a small per-patient adapter (LoRA r32 on whisper-small, 50 optimizer steps) trained on K of a
+> patient's own MDSC recordings lower their errors? Pre-registered in the `src/personalize.py`
+> docstring (asr_v1 and stock bases) and `docs/prereg-2026-11-29-personalize-on-folds.md` (Andrew's
+> cross-validation fold models as bases, with Amendment 1). Same 420 test clips as the 2026-10-20
+> evaluation; enrollment clips never include a test clip or a test sentence. 18 headline patients
+> (3 tuning patients excluded), per-patient mean over seeds 0-2, paired Wilcoxon, Holm over CER and
+> STER. Run on an RTX 3060, 2026-11-28 18:40 to 2026-11-29 20:07. Code: `personalize.py`,
+> `summarize_personalize.py`.
+>
+> | base | K0 CER | own K40 CER | cut | better / worse | Holm p | K0 STER | own K40 STER |
+> |---|---|---|---|---|---|---|---|
+> | asr_v1 (simulated-only) | 0.544 | 0.227 | 58% | 18 / 0 | 1.5e-5 | 0.093 | 0.018 (17 / 1) |
+> | stock whisper-small | 0.698 | 0.215 | 69% | 18 / 0 | 1.5e-5 | 0.124 | 0.019 (18 / 0) |
+> | **Andrew's fold model (never heard the patient)** | 0.181 | **0.139** | **23%** | 14 / 4 | 0.018 | 0.006 | 0.009 (4 / 10, n.s.) |
+> | same, 5-beam decode (exploratory, seed 0) | 0.158 | 0.129 | 18% | 11 / 4 | 0.04 | 0.005 | 0.006 (n.s.) |
+>
+> - **Control (is it the patient's own voice?):** 40 clips from another patient (same fold, same
+>   severity band when possible) instead of the patient's own. Own beats other: asr_v1 0.227 vs
+>   0.373 (18 / 0, p 7.6e-6); fold models 0.139 vs 0.193 (13 / 5, p 0.0034); beam-5 0.129 vs 0.166
+>   (11 / 6, p 0.062). On the fold models another patient's clips alone don't help (0.181 -> 0.193, n.s.).
+> - **Dose:** asr_v1 K 0/10/20/40/80/160 = 0.544/0.349/0.287/0.227/0.167/0.125. Fold models
+>   K 0/10/40/160 = 0.181/0.193/0.139/0.097: 10 clips don't help on the strong base; 40 do.
+> - **By band (fold models, beam-5):** mild 0.037 -> 0.037, moderate 0.254 -> 0.223, severe 0.342 -> 0.258.
+> - **Positive control:** the fold models decoded by our code reproduce Andrew's predictions exactly
+>   with 5 beams (840/840 clips, CER 0.1587). His reported 0.159 is a beam-5 number: the transformers
+>   5.14.1 ASR pipeline defaults to `num_beams=5`. Greedy (the app's and this study's decoding) gives
+>   0.1895. Amendment 1 moved the reference to the greedy number before any adapter result existed.
+> - **Caveats:** closed-vocabulary smart-home commands; each patient's clips likely come from one
+>   recording session, so test and enrollment share a microphone and day; 20 test clips per patient;
+>   18 patients. Tone errors on the fold models are near zero to begin with and did not improve.
+
 > ## First test on REAL patients (MDSC / AISHELL-6B), 2026-10-20
 >
 > Stock whisper-small vs OwnVoice on real Mandarin dysarthric speech: 21 speakers (cerebral palsy,

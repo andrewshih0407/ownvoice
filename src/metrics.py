@@ -63,6 +63,7 @@ import re
 from dataclasses import dataclass, asdict
 
 import jiwer
+import zhconv
 from pypinyin import Style, lazy_pinyin
 
 # Neutral tone in pypinyin's TONE3 style is rendered without a digit; map to 5
@@ -71,9 +72,16 @@ _NEUTRAL = "5"
 
 
 def _syllables(text: str) -> list[str]:
-    """Chinese text -> pinyin syllables with explicit tone digits (e.g. ma1)."""
+    """Chinese text -> pinyin syllables with explicit tone digits (e.g. ma1).
+
+    pypinyin's phrase dictionary is keyed on Simplified characters, so the project's
+    Traditional transcripts fell back to single-character defaults for heteronyms:
+    空調 kong1 diao4, 音樂 yin1 le4, 睡覺 shui4 jue2. Converting first gives the
+    readings the speaker meant (tiao2, yue4, jiao4). Conversion is character-for-
+    character, so the syllables still line up with _han_chars(text).
+    """
     out = []
-    for syl in lazy_pinyin(text, style=Style.TONE3, errors="ignore"):
+    for syl in lazy_pinyin(zhconv.convert(text, "zh-cn"), style=Style.TONE3, errors="ignore"):
         if not syl:
             continue
         out.append(syl if syl[-1].isdigit() else syl + _NEUTRAL)
@@ -168,13 +176,13 @@ def _align_indices(ref: list, hyp: list) -> list[tuple[int | None, int | None, s
     return out
 
 
-def _ster(
+def _tone_pairs(
     ref_syl: list[str],
     hyp_syl: list[str],
     ref_chars: list[str] | None = None,
     hyp_chars: list[str] | None = None,
-) -> tuple[int, int]:
-    """Return (wrong_tone, matched) over ALIGNED, segmentally-correct syllables.
+) -> list[tuple[str, str]]:
+    """Return (ref tone, hyp tone) for each ALIGNED, segmentally-correct syllable.
 
     Alignment runs on the SEGMENTS (initial+final) rather than whole syllables,
     so a tone difference cannot perturb the alignment itself — mai3 and mai4
@@ -198,17 +206,39 @@ def _ster(
         and len(hyp_chars) == len(hyp_syl)
     )
 
-    matched = wrong = 0
+    pairs = []
     for i, j, op in _align_indices(ref_segs, hyp_segs):
         if op != "match" or i is None or j is None:
             continue
-        matched += 1
-        if ref_pairs[i][1] == hyp_pairs[j][1]:
-            continue
+        rt, ht = ref_pairs[i][1], hyp_pairs[j][1]
         if use_chars and ref_chars[i] == hyp_chars[j]:
-            continue
-        wrong += 1
-    return wrong, matched
+            ht = rt  # same character read two ways: not an error
+        pairs.append((rt, ht))
+    return pairs
+
+
+def _ster(
+    ref_syl: list[str],
+    hyp_syl: list[str],
+    ref_chars: list[str] | None = None,
+    hyp_chars: list[str] | None = None,
+) -> tuple[int, int]:
+    """Return (wrong_tone, matched) over the population _tone_pairs defines."""
+    pairs = _tone_pairs(ref_syl, hyp_syl, ref_chars, hyp_chars)
+    return sum(r != h for r, h in pairs), len(pairs)
+
+
+def tone_confusion(pairs: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
+    """Count (intended tone, recognised tone) over STER's population for many pairs.
+
+    Rows are what the speaker meant (from the reference), so per-tone error rates and
+    which tone each one drifts to (e.g. tone 3 heard as 2) can be read per speaker.
+    """
+    counts: dict[tuple[str, str], int] = {}
+    for ref, hyp in pairs:
+        for k in _tone_pairs(_syllables(ref), _syllables(hyp), _han_chars(ref), _han_chars(hyp)):
+            counts[k] = counts.get(k, 0) + 1
+    return counts
 
 
 @dataclass

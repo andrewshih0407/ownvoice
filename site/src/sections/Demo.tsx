@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { API_BASE, checkHealth, simulate, transcribe } from "../lib/api";
 import { Reveal } from "../components/Reveal";
 import { LiveTranscribe } from "../components/LiveTranscribe";
+import { BrowserTranscribe } from "../components/BrowserTranscribe";
 import { SampleEvidence } from "../components/SampleEvidence";
 
 // The live demo does two things the model can actually do today:
@@ -208,12 +209,10 @@ export function Demo() {
           </Reveal>
         )}
 
-        {/* Shown to everyone so the page matches what the product does; inert
-            until a model server answers the health check. */}
+        {/* With a model server: live OwnVoice captions. Without one: in-browser
+            recognition, labelled as not our model, so visitors can still try it. */}
         <Reveal style={{ marginTop: "28px" }}>
-          <div className={health === "ok" ? undefined : "offline"} aria-disabled={health !== "ok"}>
-            <LiveTranscribe />
-          </div>
+          {health === "ok" ? <LiveTranscribe /> : <BrowserTranscribe />}
         </Reveal>
 
         <div

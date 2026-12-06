@@ -124,6 +124,7 @@ app.add_middleware(
     allow_origin_regex=(
         r"^(chrome-extension://[a-p]+"
         r"|https://ownvoice(-three)?\.vercel\.app"
+        r"|https://(www\.)?ownvoice\.dev"
         r"|https://[a-z0-9-]+\.ngrok(-free)?\.(app|io|dev)"
         r"|http://(localhost|127\.0\.0\.1):\d+)$"
     ),

@@ -19,7 +19,7 @@ const STEPS = [
 const NOTBUILT = [
   { t: "Voice restoration", d: "Synthesising restored speech in the person's banked voice. Attempted via voice conversion; it degraded intelligibility, so it is documented as a negative result rather than shipped." },
   { t: "Real-time conversion", d: "Live phone-call latency. The current pipeline is offline batch inference." },
-  { t: "Clinical validation", d: "Everything measured so far uses simulated dysarthria. Real patient speech is required before any clinical claim." },
+  { t: "Clinical validation", d: "Results now come from 29 real patients' recordings, but no clinical pilot has been run. A consented hospital pilot is required before any clinical claim." },
 ];
 
 export function Screening() {

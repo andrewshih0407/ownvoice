@@ -40,18 +40,18 @@ export function Science() {
     span?: string;
   }[] = [
     {
-      figure: "80.9 → 86.2%",
-      label: "intelligibility after fine-tuning, measured on a matched test set with both models scored on identical held-out speakers",
+      figure: "0.750 → 0.159",
+      label: "character error rate on 21 real Mandarin dysarthric patients, −79%. Every patient is scored by a model that never heard them or their test sentences",
       cls: "tile--cobalt",
       span: "col-span-2",
     },
-    { figure: "−27.7%", label: "relative character error rate, 0.1908 → 0.1380", cls: "tile--marigold" },
-    { figure: "−41%", label: "on severe dysarthria — the gain scales with severity", cls: "tile--tangerine" },
-    { figure: "91", label: "unique speakers, train and test strictly disjoint", cls: "tile--grass" },
-    { figure: "−0.004", label: "change in tone error rate — essentially nothing. The gap this project targets", cls: "tile--violet" },
+    { figure: "−94%", label: "tone errors (our STER metric), 0.101 → 0.006", cls: "tile--marigold" },
+    { figure: "21 / 21", label: "patients improved, including all six with severe dysarthria", cls: "tile--tangerine" },
+    { figure: "−28%", label: "character errors on 8 English patients (TORGO), 0.501 → 0.360", cls: "tile--grass" },
+    { figure: "−47%", label: "more, when the model is fine-tuned on 150 of a patient's own clips; 17 of 21 improved", cls: "tile--violet" },
     {
-      figure: "Simulated, and we say so",
-      label: "every number here comes from perturbation-simulated dysarthria, valid for architecture work and not yet a clinical claim",
+      figure: "Real patients, honest limits",
+      label: "severe speech is still about one character in three wrong, the patients come from one corpus of short commands, and there is no clinical pilot yet",
       cls: "tile--ink",
       span: "col-span-2",
     },
@@ -122,11 +122,11 @@ export function Limitations() {
         </Reveal>
         <div className="grid grid--3" style={{ marginTop: "1.4em" }}>
           <Reveal className="tile tile--ink">
-            <h3>It is simulated</h3>
+            <h3>Short commands, one corpus</h3>
             <p style={{ color: "rgba(244,239,230,0.82)", marginTop: "0.4em" }}>
-              The model trained on perturbations we designed, so part of the
-              gain may be learning to invert our own simulation rather than
-              learning dysarthria. Real patient speech is the next test.
+              The 21 Mandarin patients come from one corpus (MDSC) of short
+              smart-home commands, recorded in one session. Free conversation,
+              other microphones and other causes such as stroke are still untested.
             </p>
           </Reveal>
           <Reveal className="tile tile--ink" delay={70}>
@@ -189,8 +189,9 @@ export function Footer() {
           </a>
         </div>
         <p className="muted" style={{ marginTop: "1em", maxWidth: "58ch" }}>
-          Open-source tone-aware speech restoration for Mandarin speakers with
-          dysarthria. Research prototype — not a medical device, and not a
+          Built for WAICY 2026 (Global Finalist, AI Showcase) by Andrew Shih,
+          Alexander Du and Andy Lin. Open-source tone-aware speech recognition
+          for Mandarin speakers with dysarthria. Research prototype — not a medical device, and not a
           diagnosis.
         </p>
       </div>

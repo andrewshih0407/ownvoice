@@ -7,15 +7,14 @@ gsap.registerPlugin(ScrollTrigger);
 // Horizontal-slide "journey" through the measured evidence, pinned and scrubbed
 // by scroll. Reduced motion / small screens → stacked cards.
 //
-// Every figure here comes from data/train/matched_eval.json — baseline and
-// fine-tuned models scored on the SAME held-out speakers. Panel 05 is a
-// negative result and stays in deliberately.
+// Every figure here comes from runs/ (real-patient 4-fold cross-validation and the
+// personalization run): stock Whisper-small and OwnVoice scored on the SAME clips.
 const PANELS = [
-  { n: "01", key: "The gap to close", metric: "89.3 → 52.6%", note: "Stock Whisper on Taiwan-accented Mandarin: 89.3% intelligible on clean speech, 52.6% under severe dysarthria. That collapse is the problem.", cls: "g--cobalt" },
-  { n: "02", key: "After fine-tuning", metric: "86.2%", note: "Overall intelligibility on a matched test set — character error rate down 27.7% relative, from 0.1908 to 0.1380.", cls: "g--violet" },
-  { n: "03", key: "Severe improves most", metric: "−41%", note: "Severe dysarthria: CER 0.2877 → 0.1683. Moderate −37%, mild −15%. Gains scale with severity, which is the clinically correct shape.", cls: "g--tangerine" },
-  { n: "04", key: "Speaker-disjoint", metric: "91 speakers", note: "Train and test never share a voice. Splitting by utterance instead would leak speaker identity and inflate every number on this page.", cls: "g--marigold" },
-  { n: "05", key: "But tone did not move", metric: "−0.004", note: "Segmental tone error rate barely changed while character accuracy improved 27.7%. Generic ASR fine-tuning does not fix tone. That negative result is the reason this project exists.", cls: "g--grass" },
+  { n: "01", key: "The gap to close", metric: "0.750", note: "Stock Whisper-small on 21 Mandarin dysarthric patients: 75 character errors per 100 characters. On severe speech it makes more than one error per character.", cls: "g--cobalt" },
+  { n: "02", key: "After training on real patients", metric: "−79%", note: "Character error rate 0.750 → 0.159. Every patient is scored by a model that never heard them or their test sentences (4-fold, speaker- and text-disjoint).", cls: "g--violet" },
+  { n: "03", key: "Severe improves too", metric: "1.160 → 0.339", note: "All six severe patients improved (−71%); mild −90%, moderate −79%. Severe is still the hardest: about one character in three is wrong.", cls: "g--tangerine" },
+  { n: "04", key: "Tone, finally", metric: "−94%", note: "Our tone metric STER fell 0.101 → 0.006. Trained on simulated speech alone, tone barely moved (−0.004); real patient speech is what fixed it.", cls: "g--marigold" },
+  { n: "05", key: "One model per person", metric: "−47%", note: "Fine-tuning on a patient's own clips: 10 clips −8% (not significant), 40 clips −25%, 150 clips −47%, 17 of 21 better. Next: small LoRA adapters, a few MB per user.", cls: "g--grass" },
 ];
 
 export function Evidence() {

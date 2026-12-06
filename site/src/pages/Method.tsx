@@ -15,11 +15,11 @@ const RESTRICTED = [
 ];
 
 const MATCHED = [
-  { cond: "clean", base: "0.1076", tuned: "0.1155", delta: "+0.0078", bad: true },
-  { cond: "mild", base: "0.1605", tuned: "0.1370", delta: "−0.0235", bad: false },
-  { cond: "moderate", base: "0.2074", tuned: "0.1311", delta: "−0.0763", bad: false },
-  { cond: "severe", base: "0.2877", tuned: "0.1683", delta: "−0.1194", bad: false },
-  { cond: "overall", base: "0.1908", tuned: "0.1380", delta: "−0.0528", bad: false },
+  { cond: "mild (11 patients)", base: "0.434", tuned: "0.042", delta: "−90%", bad: false },
+  { cond: "moderate (4)", base: "1.004", tuned: "0.209", delta: "−79%", bad: false },
+  { cond: "severe (6)", base: "1.160", tuned: "0.339", delta: "−71%", bad: false },
+  { cond: "English, TORGO (8)", base: "0.501", tuned: "0.360", delta: "−28%", bad: false },
+  { cond: "overall Mandarin (21)", base: "0.750", tuned: "0.159", delta: "−79%", bad: false },
 ];
 
 export function Method() {
@@ -68,10 +68,10 @@ export function Method() {
             Both models, one test set.
           </Reveal>
           <Reveal as="p" className="lead" delay={100} style={{ color: "rgba(244,239,230,0.82)", maxWidth: "64ch", marginBottom: "1.4em" }}>
-            An earlier version of this table compared two <em>different</em> test
-            sets, which cannot support an improvement claim however good it
-            looks. It was rebuilt so baseline and fine-tuned models are scored on
-            identical held-out speakers, broken out per condition.
+            Stock Whisper-small and OwnVoice on the same 20 clips per real
+            patient. Every patient is scored by a fold model that never heard
+            them or their test sentences (4-fold, speaker- and text-disjoint),
+            broken out by severity.
           </Reveal>
 
           <Reveal className="mtable-wrap">
@@ -98,9 +98,10 @@ export function Method() {
           </Reveal>
 
           <Reveal as="p" delay={80} style={{ color: "rgba(244,239,230,0.75)", marginTop: "1.2em", maxWidth: "64ch" }}>
-            Clean speech regressed slightly even though clean audio was mixed
-            into training specifically to prevent it — the mitigation was partial,
-            not sufficient. We report it rather than dropping the row.
+            Trained on simulated speech alone, the model cut patient errors 25%
+            and left tone almost unchanged; adding real patient speech is what
+            moved both. An earlier English split leaked repeated sentences into
+            training; we caught it and report the corrected numbers.
           </Reveal>
         </div>
       </section>

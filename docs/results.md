@@ -1,5 +1,10 @@
 # Results log
 
+> **STER versions.** On 2026-12-05 `metrics.py` began converting Traditional text to Simplified
+> before looking up tones, so heteronyms such as 空調 get the right reading. STER figures dated
+> before that, in the sections below, used the old lookup and shift slightly if rescored. CER is
+> unaffected.
+
 > ## Per-patient personalization (LoRA on 40 of a patient's own recordings), 2026-11-28/29
 >
 > Can a small per-patient adapter (LoRA r32 on whisper-small, 50 optimizer steps) trained on K of a

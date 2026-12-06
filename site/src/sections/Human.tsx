@@ -49,7 +49,7 @@ export function Human() {
       <section className="hsec hsec--hero">
         <div className="wrap">
           <Reveal>
-            <p className="heyebrow">Presidential Hackathon 2026 · Digital inclusion</p>
+            <p className="heyebrow">Digital inclusion</p>
             <h1 className="hhero">
               Losing your voice should not mean
               <br />

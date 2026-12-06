@@ -112,11 +112,10 @@ export function Screening() {
           <Reveal className="tile tile--pink">
             <h3>Please read</h3>
             <p style={{ marginTop: "0.5em" }}>
-              OwnVoice is a research prototype built for the 2026 Presidential
-              Hackathon on openly licensed public datasets. It is an
-              accessibility aid, not a medical device, and it does not diagnose
-              anything. Every result published so far is measured on simulated
-              dysarthria. Do not upload real patient information.
+              OwnVoice is a research prototype. It is an accessibility aid, not a
+              medical device, and it does not diagnose anything. Results come from
+              research corpora of short commands, not a clinical study. Do not
+              upload real patient information.
             </p>
           </Reveal>
         </div>

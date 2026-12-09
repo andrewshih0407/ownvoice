@@ -156,28 +156,6 @@ export function Limitations() {
   );
 }
 
-export function Team() {
-  return (
-    <section className="section" id="team">
-      <div className="container">
-        <Reveal as="p" className="eyebrow">The team</Reveal>
-        <Reveal as="h2" className="display-lg" delay={60} style={{ marginBottom: "0.6em" }}>
-          Built for the Presidential Hackathon.
-        </Reveal>
-        <Reveal as="p" className="lead" delay={100} style={{ maxWidth: "62ch" }}>
-          2026 Presidential Hackathon International Track — theme, Digital
-          Inclusion in the AI Era. Supervised by the Office of the President,
-          organised by the Executive Yuan, implemented by the Ministry of
-          Digital Affairs.
-        </Reveal>
-        <Reveal as="p" className="lead" delay={140} style={{ maxWidth: "62ch", marginTop: "1.2em" }}>
-          Andrew Shih, Luis Cruz Mondragon, Srihari Kumaresan, and Alexander Du.
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 export function Footer() {
   return (
     <footer className="section" style={{ paddingBottom: "48px" }}>
@@ -189,8 +167,7 @@ export function Footer() {
           </a>
         </div>
         <p className="muted" style={{ marginTop: "1em", maxWidth: "58ch" }}>
-          Built for WAICY 2026 (Global Finalist, AI Showcase) by Andrew Shih,
-          Alexander Du and Andy Lin. Open-source tone-aware speech recognition
+          Open-source tone-aware speech recognition
           for Mandarin speakers with dysarthria. Research prototype — not a medical device, and not a
           diagnosis.
         </p>

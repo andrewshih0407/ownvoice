@@ -8,7 +8,7 @@ import { scrollToId } from "../lib/scroll";
 // WebGL clipping). Reduced motion / small screens fall back to a static list.
 
 const STAGES = [
-  { n: "01", title: "Source clean speech", desc: "Taiwan-accented Mandarin from Common Voice zh-TW (CC0) and AISHELL-3 (Apache-2.0). Both openly licensed, because improper data acquisition is an explicit disqualification criterion in the competition rules.", target: "problem" },
+  { n: "01", title: "Source clean speech", desc: "Taiwan-accented Mandarin from Common Voice zh-TW (CC0) and AISHELL-3 (Apache-2.0). Both openly licensed, because patient recordings must never be used without permission.", target: "problem" },
   { n: "02", title: "Simulate dysarthria", desc: "pyworld decomposes each utterance into F0, spectral envelope and aperiodicity. Six perturbations model documented acoustic correlates: reduced rate, prosodic flattening, formant smearing, breathiness, amplitude instability and jitter.", target: "code" },
   { n: "03", title: "Validate the simulation", desc: "Tone-scale F0 variance must fall monotonically with severity, spectral flux must fall, duration must rise. Measured: 2.545 to 1.173 semitones across severities. The jitter axis failed validation and is documented as unproven.", target: "evidence" },
   { n: "04", title: "Split by speaker", desc: "Train and test never share a speaker. Splitting by utterance would leak speaker identity and let the model memorise voices instead of learning dysarthria — a mistake that inflates every downstream number.", target: "evidence" },

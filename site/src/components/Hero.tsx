@@ -27,7 +27,7 @@ export function Hero() {
 
       <div className="hero__content container">
         <p className="eyebrow reveal is-in">
-          Built for WAICY 2026 · Global Finalist · AI Showcase
+          Open source · Award-winning research
         </p>
         <h1 className="hero__title display-xl">
           When speech fails, <em>tone</em> fails first.

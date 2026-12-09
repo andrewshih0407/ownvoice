@@ -139,8 +139,7 @@ export function Method() {
               Unlicensed re-uploads of TORGO and UASpeech circulate freely on
               dataset hubs. They are restricted patient medical data
               redistributed without authorisation. Publicly accessible is not
-              publicly licensed — and improper data acquisition is an explicit
-              disqualification criterion in the competition rules.
+              publicly licensed, so we do not use them.
             </p>
           </Reveal>
         </div>

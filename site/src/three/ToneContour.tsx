@@ -15,14 +15,14 @@ import * as THREE from "three";
 
 const TONES: { name: string; f: (t: number) => number; color: string }[] = [
   // t in [0,1] -> normalized pitch in [-1,1]
-  { name: "1 high level", f: () => 0.75, color: "#3e6be0" },
-  { name: "2 rising", f: (t) => -0.45 + 1.25 * t * t, color: "#3fa85b" },
+  { name: "1 high level", f: () => 0.75, color: "#2448e0" },
+  { name: "2 rising", f: (t) => -0.45 + 1.25 * t * t, color: "#0b8a4c" },
   {
     name: "3 dipping",
     f: (t) => 0.1 - 1.5 * Math.sin(Math.PI * Math.min(t * 1.15, 1)) * (1 - t * 0.35),
-    color: "#f4b024",
+    color: "#ffc46b",
   },
-  { name: "4 falling", f: (t) => 0.85 - 1.7 * t, color: "#ee6c34" },
+  { name: "4 falling", f: (t) => 0.85 - 1.7 * t, color: "#d64a08" },
 ];
 
 const SEGMENTS = 72;

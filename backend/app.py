@@ -5,6 +5,7 @@ Three endpoints, matching the contract the frontend already declares in
 `site/src/lib/api.ts`:
 
     GET  /health      what is loaded, on what device
+    GET  /models      every model a request may pick (stock, fine-tunes, LoRA adapters)
     POST /simulate    clean audio -> dysarthric audio   (no model needed)
     POST /transcribe  audio -> text, fine-tuned vs stock, optionally scored
 
@@ -67,6 +68,13 @@ BASE_MODEL = os.environ.get("OWNVOICE_BASE_MODEL", "openai/whisper-small")
 FAST_MODEL = os.environ.get("OWNVOICE_FAST_MODEL", "openai/whisper-base")
 # Live chunks are short by construction; this cap is a guard, not a budget.
 CHUNK_MAX_SECONDS = float(os.environ.get("OWNVOICE_CHUNK_MAX_SECONDS", 12))
+# Per-patient LoRA adapters: one subfolder each, holding PEFT's adapter_config.json and
+# adapter_model.safetensors, plus src/enroll_lora.py's enrollment.json (an adapter whose
+# use_adapter is false is not served) and/or an optional ownvoice.json {"label", "note"}.
+# Adapters trained on patient audio are derived from private data: keep this folder local.
+ADAPTER_DIR = Path(os.environ.get("OWNVOICE_ADAPTERS", ROOT / "runs" / "adapters"))
+# Most models one /transcribe request may compare, so one request cannot load every model.
+MAX_COMPARE = int(os.environ.get("OWNVOICE_MAX_COMPARE", 4))
 
 # When a built frontend is present, this process serves the site AND the API
 # from one origin — which is how the deployed Space runs, and why
@@ -141,31 +149,129 @@ def _device() -> str:
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
+def _is_local(model_id: str) -> bool:
+    return Path(model_id).is_absolute() or model_id.startswith(".")
+
+
+def _present(model_id: str) -> bool:
+    """A local checkpoint must have its config on disk; a hub id is assumed reachable."""
+    return (Path(model_id) / "config.json").is_file() if _is_local(model_id) else True
+
+
+def _same(a: str, b: str) -> bool:
+    return str(Path(a).resolve()).lower() == str(Path(b).resolve()).lower() if _is_local(a) and _is_local(b) \
+        else a.rstrip("/\\") == b.rstrip("/\\")
+
+
+def _adapters() -> list[dict]:
+    """LoRA adapters found in ADAPTER_DIR. Re-scanned per call, so a new adapter needs no restart."""
+    import json
+
+    out = []
+    if not ADAPTER_DIR.is_dir():
+        return out
+    for d in sorted(p for p in ADAPTER_DIR.iterdir() if (p / "adapter_config.json").is_file()):
+        try:
+            cfg = json.loads((d / "adapter_config.json").read_text(encoding="utf-8"))
+            meta = {}
+            for name in ("enrollment.json", "ownvoice.json"):  # enrollment.json: src/enroll_lora.py
+                if (d / name).is_file():
+                    meta.update(json.loads((d / name).read_text(encoding="utf-8")))
+        except (OSError, ValueError) as exc:
+            print(f"[ownvoice] skipping adapter {d.name}: {exc}")
+            continue
+        if meta.get("use_adapter") is False:
+            continue  # enrollment fell back: the adapter did not beat the shared model, so it is not served
+        base = meta.get("base") or cfg.get("base_model_name_or_path") or TUNED_DIR
+        if not _is_local(base) and (ROOT / base).exists():
+            base = str(ROOT / base)
+        note = "Per-speaker LoRA adapter on top of the base model."
+        if "val_cer_adapter" in meta:
+            note = (f"Enrolled on {meta.get('n_enroll')} recordings. CER on {meta.get('n_val')} held-back "
+                    f"clips of this speaker: {meta['val_cer_base']:.3f} without, {meta['val_cer_adapter']:.3f} with.")
+        out.append({
+            "id": f"lora:{d.name}",
+            "label": meta.get("label", f"OwnVoice + personal adapter '{d.name}'"),
+            "kind": "lora",
+            "path": str(d),
+            "base": base,
+            "languages": meta.get("languages") or ([meta["language"]] if "language" in meta else list(LANGUAGES)),
+            "note": meta.get("note", note),
+        })
+    return out
+
+
+def _registry() -> dict[str, dict]:
+    """Every model a request may pick, in display order. Only entries whose weights exist."""
+    tuned_label = (
+        "OwnVoice (Whisper small fine-tuned on real patient speech, Mandarin + English)"
+        if _same(TUNED_DIR, str(_FINAL_MODEL))
+        else "OwnVoice (fine-tuned Whisper small)"
+    )
+    specs = [
+        {"id": "tuned", "label": tuned_label, "kind": "finetune", "path": TUNED_DIR,
+         "languages": list(LANGUAGES), "note": "The default model."},
+        {"id": "base", "label": f"Stock {BASE_MODEL} (baseline, not fine-tuned)", "kind": "stock",
+         "path": BASE_MODEL, "languages": list(LANGUAGES), "note": "What OwnVoice started from."},
+        {"id": "sim_zh", "label": "OwnVoice v1 (fine-tuned on simulated slurred Mandarin only)",
+         "kind": "finetune", "path": str(ROOT / "runs" / "asr_v1"), "languages": ["zh"],
+         "note": "Never heard real patient audio."},
+        {"id": "sim_en", "label": "OwnVoice English v1 (earlier English-only fine-tune)",
+         "kind": "finetune", "path": str(ROOT / "runs" / "asr_en"), "languages": ["en"],
+         "note": "English only."},
+        {"id": "turbo", "label": "Stock Whisper large-v3-turbo (not fine-tuned)", "kind": "stock",
+         "path": str(ROOT / "models" / "whisper-large-v3-turbo"), "languages": list(LANGUAGES),
+         "note": "A larger general model, for comparison."},
+        {"id": "fast", "label": f"Stock {FAST_MODEL} (fast, not fine-tuned)", "kind": "stock",
+         "path": FAST_MODEL, "languages": list(LANGUAGES), "note": "Greedy decoding, for low latency."},
+    ]
+    reg: dict[str, dict] = {}
+    for s in specs:
+        # Skip missing weights, and any entry that would duplicate the default under another name.
+        if _present(s["path"]) and (s["id"] == "tuned" or not _same(s["path"], TUNED_DIR)):
+            reg[s["id"]] = s
+    for a in _adapters():
+        if _present(a["base"]):
+            reg[a["id"]] = a
+    return reg
+
+
+def _spec(model: str) -> dict:
+    spec = _registry().get(model)
+    if spec is None:
+        raise HTTPException(400, f"Unknown or unavailable model {model!r}. See GET /models.")
+    return spec
+
+
+def _build_pipe(spec: dict):
+    from transformers import pipeline
+
+    dev = _device()
+    dtype = torch.float16 if dev == "cuda" else torch.float32
+    kw = {"device": 0 if dev == "cuda" else -1, "torch_dtype": dtype, "chunk_length_s": 30}
+    if spec["kind"] != "lora":
+        return pipeline("automatic-speech-recognition", model=spec["path"], **kw)
+
+    from peft import PeftModel
+    from transformers import WhisperForConditionalGeneration, WhisperProcessor
+
+    # Merge into a fresh copy of the base, as src/personalize.py does before decoding.
+    base = WhisperForConditionalGeneration.from_pretrained(spec["base"], torch_dtype=dtype)
+    model = PeftModel.from_pretrained(base, spec["path"]).merge_and_unload()
+    model.generation_config.forced_decoder_ids = None
+    proc = WhisperProcessor.from_pretrained(spec["base"])
+    return pipeline("automatic-speech-recognition", model=model, tokenizer=proc.tokenizer,
+                    feature_extractor=proc.feature_extractor, **kw)
+
+
 def _get_pipe(which: str):
-    """Lazily build and cache an ASR pipeline. `which` is 'tuned' or 'base'."""
+    """Lazily build and cache the ASR pipeline for one registry id (see _registry)."""
     global _load_error
     if which in _pipes:
         return _pipes[which]
-
-    from transformers import pipeline
-
-    model_id = {"tuned": TUNED_DIR, "base": BASE_MODEL, "fast": FAST_MODEL}[which]
-    if which == "tuned" and not Path(model_id).exists():
-        raise HTTPException(
-            503,
-            f"Fine-tuned model not found at {model_id}. Train it first, or set "
-            "OWNVOICE_MODEL to a checkpoint directory.",
-        )
-
-    dev = _device()
+    spec = _spec(which)
     try:
-        _pipes[which] = pipeline(
-            "automatic-speech-recognition",
-            model=model_id,
-            device=0 if dev == "cuda" else -1,
-            torch_dtype=torch.float16 if dev == "cuda" else torch.float32,
-            chunk_length_s=30,
-        )
+        _pipes[which] = _build_pipe(spec)
     except Exception as exc:  # noqa: BLE001
         _load_error = f"{type(exc).__name__}: {exc}"
         raise HTTPException(503, f"Could not load {which} model: {_load_error}")
@@ -184,6 +290,30 @@ def normalize(text: str) -> str:
     return "".join(c for c in text if c not in drop)
 
 
+def _decode_av(raw: bytes, max_seconds: float) -> np.ndarray:
+    """Decode any container PyAV knows (m4a/AAC, webm/opus, mp3) to mono float32 at 16 kHz, in memory.
+
+    Stops once max_seconds are decoded, so a small compressed upload cannot expand without bound.
+    """
+    import av
+
+    limit = int(max_seconds * TARGET_SR)
+    rs = av.AudioResampler(format="flt", layout="mono", rate=TARGET_SR)
+    parts, n = [], 0
+    with av.open(io.BytesIO(raw)) as box:
+        for frame in box.decode(audio=0):
+            for out in rs.resample(frame):
+                parts.append(out.to_ndarray().reshape(-1))
+                n += parts[-1].size
+            if n >= limit:
+                break
+        else:
+            parts += [o.to_ndarray().reshape(-1) for o in rs.resample(None)]  # flush
+    if not parts:
+        raise ValueError("no audio stream")
+    return np.concatenate(parts).astype(np.float32)
+
+
 async def _read_audio(upload: UploadFile, max_seconds: float | None = None) -> np.ndarray:
     """Decode an upload to mono float32 at 16 kHz, enforcing the caps."""
     raw = await upload.read()
@@ -197,11 +327,14 @@ async def _read_audio(upload: UploadFile, max_seconds: float | None = None) -> n
     try:
         y, sr = sf.read(io.BytesIO(raw), dtype="float32", always_2d=False)
     except Exception:
-        raise HTTPException(
-            415,
-            "Could not decode audio. WAV and FLAC are safest; MP3 support "
-            "depends on the server's libsndfile build.",
-        )
+        # Android's recorder writes AAC in .m4a/MP4, which libsndfile cannot read.
+        try:
+            y, sr = _decode_av(raw, max_seconds or MAX_SECONDS), TARGET_SR
+        except Exception:
+            raise HTTPException(
+                415,
+                "Could not decode audio. WAV, FLAC and M4A/AAC are supported.",
+            )
     if getattr(y, "ndim", 1) > 1:
         y = y.mean(axis=1)
     if y.size == 0:
@@ -319,6 +452,33 @@ def health() -> dict:
     }
 
 
+def _public_name(model_id: str) -> str:
+    """Hub id, or a local path relative to the repo; this machine's full paths are not served."""
+    if not _is_local(model_id):
+        return model_id
+    p = Path(model_id).resolve()
+    return p.relative_to(ROOT).as_posix() if ROOT in p.parents else p.name
+
+
+@app.get("/models")
+def list_models() -> dict:
+    """Every model a request may pick, with whether it is loaded yet. Nothing is loaded here."""
+    models = []
+    for s in _registry().values():
+        models.append({
+            "id": s["id"],
+            "label": s["label"],
+            "kind": s["kind"],
+            "languages": s["languages"],
+            "note": s["note"],
+            "source": _public_name(s["path"]),
+            "base": _public_name(s["base"]) if s.get("base") else None,
+            "loaded": s["id"] in _pipes,
+            "default": s["id"] == "tuned",
+        })
+    return {"models": models, "max_compare": MAX_COMPARE, "device": _device()}
+
+
 @app.post("/simulate")
 async def simulate_endpoint(
     file: UploadFile = File(...),
@@ -358,35 +518,54 @@ async def transcribe_endpoint(
     reference: Optional[str] = Form(None),
     baseline: bool = Form(True),
     language: str = Form("zh"),
+    models: Optional[str] = Form(None),
 ) -> dict:
     """Transcribe with the fine-tuned model, and optionally stock Whisper.
 
     `language` is the speech language, "zh" (Mandarin, default) or "en" (English).
     Tone scoring (STER, tone_diff) applies to Mandarin only.
+    `models` is an optional comma-separated list of ids from GET /models, to compare
+    several side by side; each gets an entry in `results`. Without it the request
+    runs "tuned" (and "base" when `baseline`), as older clients expect.
     """
     _check_language(language)
+    ids = [m.strip() for m in (models or "").split(",") if m.strip()]
+    ids = list(dict.fromkeys(ids)) or (["tuned", "base"] if baseline else ["tuned"])
+    if len(ids) > MAX_COMPARE:
+        raise HTTPException(400, f"At most {MAX_COMPARE} models per request.")
+    specs = [_spec(m) for m in ids]  # reject unknown ids before reading the upload
     y = await _read_audio(file)
+    has_ref = bool(reference and reference.strip())
 
     t0 = time.perf_counter()
-    tuned_text = _transcribe("tuned", y, language)
+    results = []
+    for s in specs:
+        t1 = time.perf_counter()
+        text = _transcribe(s["id"], y, language).strip()
+        r = {"model": s["id"], "label": s["label"], "transcript": text,
+             "elapsed_ms": round((time.perf_counter() - t1) * 1000)}
+        if has_ref:
+            r["scores"] = _scores(reference, text, language)
+        results.append(r)
+
+    by_id = {r["model"]: r for r in results}
+    first = results[0]
     result: dict = {
-        "transcript": tuned_text.strip(),
+        "transcript": first["transcript"],
+        "model": first["model"],
+        "results": results,
         "language": language,
         "duration_s": round(len(y) / TARGET_SR, 2),
         "device": _device(),
     }
-
-    if baseline:
-        result["baseline_transcript"] = _transcribe("base", y, language).strip()
-
-    if reference and reference.strip():
-        result["scores"] = _scores(reference, tuned_text, language)
-        if baseline:
-            result["baseline_scores"] = _scores(
-                reference, result["baseline_transcript"], language
-            )
+    if "base" in by_id:
+        result["baseline_transcript"] = by_id["base"]["transcript"]
+    if has_ref:
+        result["scores"] = first["scores"]
+        if "base" in by_id:
+            result["baseline_scores"] = by_id["base"]["scores"]
         if language == "zh":
-            result["tone_diff"] = _tone_diff(reference, tuned_text)
+            result["tone_diff"] = _tone_diff(reference, first["transcript"])
 
     result["elapsed_ms"] = round((time.perf_counter() - t0) * 1000)
     return result
@@ -412,8 +591,7 @@ async def transcribe_chunk_endpoint(
               slower than real time on free CPU.
       fast  - stock whisper-base. Responsive, but it is not our model.
     """
-    if mode not in ("tuned", "fast"):
-        raise HTTPException(400, "mode must be 'tuned' or 'fast'")
+    spec = _spec(mode)  # any id from GET /models; "tuned" and "fast" as before
     _check_language(language)
 
     y = await _read_audio(file, max_seconds=CHUNK_MAX_SECONDS)
@@ -426,7 +604,7 @@ async def transcribe_chunk_endpoint(
         "transcript": text,
         "mode": mode,
         "language": language,
-        "model": FAST_MODEL if mode == "fast" else TUNED_DIR,
+        "model": spec["label"],
         "duration_s": duration_s,
         "elapsed_ms": elapsed_ms,
         # >1 means the model cannot keep up with speech and the transcript will

@@ -135,8 +135,11 @@ def pick_device(name: str) -> str:
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-def train_adapter(base, processor, rows: list[dict], lr: float, seed: int, a, device: str):
-    """LoRA on q/k/v/out_proj of encoder and decoder; returns a merged plain Whisper model."""
+def train_adapter(base, processor, rows: list[dict], lr: float, seed: int, a, device: str, save_to=None):
+    """LoRA on q/k/v/out_proj of encoder and decoder; returns a merged plain Whisper model.
+
+    save_to: also write the unmerged adapter there, before merging.
+    """
     import torch
     from peft import LoraConfig, get_peft_model
     from transformers import get_linear_schedule_with_warmup
@@ -180,20 +183,23 @@ def train_adapter(base, processor, rows: list[dict], lr: float, seed: int, a, de
             if step >= steps:
                 break
     model.eval()
+    if save_to:
+        model.save_pretrained(str(save_to))
     merged = model.merge_and_unload()
     merged.gradient_checkpointing_disable()
     merged.config.use_cache = True
     return merged, steps, float(loss.detach())
 
 
-def transcribe(model, processor, feats: list[np.ndarray], device: str, bs: int = 8, num_beams: int = 1) -> list[str]:
+def transcribe(model, processor, feats: list[np.ndarray], device: str, bs: int = 8, num_beams: int = 1,
+               language: str = "zh") -> list[str]:
     import torch
     out = []
     with torch.no_grad():
         for i in range(0, len(feats), bs):
             x = torch.tensor(np.stack(feats[i:i + bs])).to(device)
             with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
-                ids = model.generate(input_features=x, **DECODE, num_beams=num_beams)
+                ids = model.generate(input_features=x, **{**DECODE, "language": language}, num_beams=num_beams)
             out += processor.batch_decode(ids, skip_special_tokens=True)
     return out
 

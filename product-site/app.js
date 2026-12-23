@@ -1,4 +1,4 @@
-/* Homepage behaviour: severity slider, tone rows, exploded view, results plot.
+/* Homepage behaviour: listening levels, tone tiles, exploded view, results plot, card deck.
    Everything here is static. The transcripts are recorded output of Whisper small
    and OwnVoice (runs/asr_v1) on these four clips; nothing is computed live. */
 (() => {
@@ -41,7 +41,7 @@ function sequence(canvas, dir, count) {
   return { show, load };
 }
 
-/* ------------------------------------------------------------ hero slider */
+/* --------------------------------------- listening: four levels of slurring */
 const REF = "與地主做良性的溝通";
 const CLIPS = [
   { src: "/samples/sample-clean.wav",       base: "與地主做人性的溝通", own: "與地主做人性的溝通" },
@@ -49,7 +49,9 @@ const CLIPS = [
   { src: "/samples/sample-zh-moderate.wav", base: "與地主作良性的溝通", own: "與地主做人性的溝通" },
   { src: "/samples/sample-zh-severe.wav",   base: "與地主做人心的構同", own: "與地主做人性的溝通" },
 ];
-const slider = $("severity"), player = $("player"), playBtn = $("playBtn");
+const player = $("player"), playBtn = $("playBtn"), heroPlay = $("heroPlay");
+const levelBtns = [...document.querySelectorAll(".levels button")];
+let level = 0, fromHero = false;   // fromHero: the hero's play tile started this clip
 
 // Every transcript here has the reference's length, so characters compare by position.
 function mark(el, text) {
@@ -61,32 +63,36 @@ function mark(el, text) {
   }));
 }
 function labelPlay() {
-  playBtn.classList.toggle("is-on", !player.paused);
-  playBtn.setAttribute("aria-label", T(player.paused ? "hear.play" : "hear.stop"));
+  const on = !player.paused;
+  playBtn.classList.toggle("is-on", on && !fromHero);
+  playBtn.setAttribute("aria-label", T(on && !fromHero ? "hear.stop" : "hear.play"));
+  heroPlay?.classList.toggle("is-on", on && fromHero);
+  heroPlay?.setAttribute("aria-label", T(on && fromHero ? "hear.stop" : "hero.play"));
 }
 function describe() {
-  const i = +slider.value;
-  mark($("baseText"), CLIPS[i].base);
-  mark($("ownText"), CLIPS[i].own);
-  $("hearNote").textContent = T("hear.note" + i);
-  slider.setAttribute("aria-valuetext", T("hear." + i));
-  document.querySelectorAll(".dial-stops span").forEach((s, k) => s.classList.toggle("is-on", k === i));
+  mark($("baseText"), CLIPS[level].base);
+  mark($("ownText"), CLIPS[level].own);
+  $("hearNote").textContent = T("hear.note" + level);
+  levelBtns.forEach((b, k) => b.setAttribute("aria-pressed", k === level));
   labelPlay();
 }
-function play() {
-  player.src = CLIPS[+slider.value].src;
+function play(i, hero) {
+  fromHero = hero;
+  player.src = CLIPS[i].src;
   player.play().catch((e) => {
-    // Moving the slider mid-play aborts the old request; only real failures are shown.
+    // Changing level mid-play aborts the old request; only real failures are shown.
     if (e.name !== "AbortError") $("hearNote").textContent = T("hear.err");
   });
 }
-slider.addEventListener("input", () => {
-  const wasPlaying = !player.paused;
+levelBtns.forEach((b, k) => b.addEventListener("click", () => {
+  const wasPlaying = !player.paused && !fromHero;
+  level = k;
   describe();
-  window.ownvoiceHero?.severity(+slider.value);   // the threads flatten and fray with the speech
-  if (wasPlaying) play();
-});
-playBtn.addEventListener("click", () => (player.paused ? play() : player.pause()));
+  if (wasPlaying) play(level, false);
+}));
+playBtn.addEventListener("click", () => (player.paused || fromHero ? play(level, false) : player.pause()));
+// the hero's centre tile plays the severe clip
+heroPlay?.addEventListener("click", () => (player.paused || !fromHero ? play(3, true) : player.pause()));
 for (const ev of ["play", "pause", "ended"]) player.addEventListener(ev, labelPlay);
 describe();
 addEventListener("ownvoice:lang", describe);
@@ -166,58 +172,12 @@ function stack() {
   });
 }
 
-/* ------------------------------------- sections rise in as they arrive on screen */
-const risers = document.querySelectorAll(".tone-head>*, .tones button, .results-head>*, .results-notes>*, .use>h2, .use-item>*, .code>*, .awards li, .awards>h2, .foot-top>*");
-// Where scroll timelines exist, styles.css builds the page with the scroll instead.
-const scrollBuilt = CSS.supports?.("animation-timeline: view()");
-if (!still && !scrollBuilt) {
-  const io = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    io.unobserve(e.target);
-    e.target.classList.add("in");
-  }), { rootMargin: "0px 0px -12% 0px" });
-  risers.forEach((el) => {
-    // Siblings arrive a beat apart, so a row of things reads left to right.
-    el.style.transitionDelay = Math.min([...el.parentNode.children].indexOf(el), 4) * 70 + "ms";
-    el.classList.add("rv");
-    io.observe(el);
-  });
-}
-
-/* ------------------- the build note: which part of the page is being put together */
-if (!still && scrollBuilt) {
-  const parts = [...document.querySelectorAll("main>section[id]:not([hidden], #top), footer[id]")];
-  const note = document.createElement("p");
-  note.className = "build";
-  note.setAttribute("aria-hidden", "true");   // decoration; the page itself carries the content
-  note.innerHTML = "<span>build</span><b></b><span></span><i></i>";
-  document.body.append(note);
-  const [, name, count, bar] = note.children;
-  const watch = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    const i = parts.indexOf(e.target);
-    name.textContent = "#" + e.target.id;
-    count.textContent = `${i + 1}/${parts.length}`;
-    bar.style.setProperty("--done", ((i + 1) / parts.length).toFixed(3));
-  }), { rootMargin: "-50% 0px -50% 0px" });
-  parts.forEach((el) => watch.observe(el));
-  // Shown only between the end of the opening stage and the bottom of the page.
-  const top = document.getElementById("top");
-  addEventListener("scroll", () => {
-    const past = top.getBoundingClientRect().bottom < innerHeight * 0.5;
-    const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
-    note.classList.toggle("is-on", past && !end);
-  }, { passive: true });
-}
-
 /* ------------------------------------------------- one listener for scroll */
 const nav = document.querySelector(".nav");
-let lastY = scrollY, ticking = false;
+let ticking = false;
 function onScroll() {
   ticking = false;
-  const y = scrollY;
-  nav.classList.toggle("is-solid", y > 40);
-  if (Math.abs(y - lastY) > 6) { nav.classList.toggle("is-away", y > lastY && y > 300); lastY = y; }
+  nav.classList.toggle("is-solid", scrollY > 40);   // draws in to a floating pill; it no longer hides
   scrub();
   stack();
 }

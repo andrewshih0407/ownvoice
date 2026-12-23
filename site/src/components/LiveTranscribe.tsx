@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { transcribeChunk, type LiveMode } from "../lib/api";
+import {
+  listModels,
+  transcribe,
+  transcribeChunk,
+  type LiveMode,
+  type ModelInfo,
+} from "../lib/api";
 import {
   cancelSpeech,
   loadVoices,
@@ -43,6 +49,8 @@ type Segment = {
   durationS: number;
   rtf: number | null;
   state: "pending" | "done" | "error";
+  /** The compared model's transcript of the same audio, when one was picked. */
+  alt?: { model: string; text: string };
 };
 
 /** Linear-interpolation resample to 16 kHz, which is what Whisper expects. */
@@ -88,6 +96,9 @@ function encodeWav(pcm: Float32Array, rate: number): Blob {
 export function LiveTranscribe() {
   const [recording, setRecording] = useState(false);
   const [mode, setMode] = useState<LiveMode>("tuned");
+  // Mandarin-capable models the server reports; empty on a server without GET /models.
+  const [models, setModels] = useState<ModelInfo[]>([]);
+  const [compare, setCompare] = useState<LiveMode>("");
   const [segments, setSegments] = useState<Segment[]>([]);
   const [level, setLevel] = useState(0);
   const [err, setErr] = useState<string | null>(null);
@@ -121,6 +132,15 @@ export function LiveTranscribe() {
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
+  const compareRef = useRef<LiveMode>(compare);
+  useEffect(() => {
+    compareRef.current = compare;
+  }, [compare]);
+  useEffect(() => {
+    listModels()
+      .then((ms) => setModels(ms.filter((m) => m.languages.includes("zh"))))
+      .catch(() => setModels([]));
+  }, []);
   // Serialises inference. Two overlapping requests on a 2-vCPU box make both
   // slower than running them back to back.
   const queueRef = useRef<Promise<void>>(Promise.resolve());
@@ -159,9 +179,25 @@ export function LiveTranscribe() {
 
     const wav = encodeWav(downsample(pcm, rate), TARGET_SR);
     const chosen = modeRef.current;
+    const cmp = compareRef.current;
+    // One model: the light live endpoint. Two: one /transcribe call runs both on the same audio.
+    type Out = { transcript: string; elapsed_ms: number; realtime_factor: number | null; alt?: Segment["alt"] };
+    const run = (): Promise<Out> =>
+      cmp && cmp !== chosen
+        ? transcribe(wav, undefined, [chosen, cmp]).then((r) => {
+            const [a, b] = r.results ?? [];
+            const ms = r.elapsed_ms ?? a.elapsed_ms;
+            return {
+              transcript: a.transcript,
+              elapsed_ms: ms,
+              realtime_factor: durationS ? ms / 1000 / durationS : null,
+              alt: b && { model: b.model, text: b.transcript },
+            };
+          })
+        : transcribeChunk(wav, chosen);
 
     queueRef.current = queueRef.current
-      .then(() => transcribeChunk(wav, chosen))
+      .then(run)
       .then((r) => {
         setSegments((s) =>
           s.map((seg) =>
@@ -171,6 +207,7 @@ export function LiveTranscribe() {
                   text: r.transcript,
                   elapsedMs: r.elapsed_ms,
                   rtf: r.realtime_factor,
+                  alt: r.alt,
                   state: "done" as const,
                 }
               : seg
@@ -328,10 +365,16 @@ export function LiveTranscribe() {
       ? done.reduce((n, s) => n + (s.rtf as number), 0) / done.length
       : null;
 
-  const MODES: [LiveMode, string, string][] = [
-    ["tuned", t.modeTuned, t.modeTunedNote],
-    ["fast", t.modeFast, t.modeFastNote],
-  ];
+  const modeLabel = (id: string): [string, string] => {
+    if (id === "tuned") return [t.modeTuned, t.modeTunedNote];
+    if (id === "fast") return [t.modeFast, t.modeFastNote];
+    if (t.models[id]) return t.models[id];
+    const m = models.find((x) => x.id === id);
+    if (id.startsWith("lora:")) return [`${t.adapter}: ${id.slice(5)}`, m?.label ?? ""];
+    return [m?.label ?? id, m?.note ?? ""];
+  };
+  const ids = models.length ? models.map((m) => m.id) : ["tuned", "fast"];
+  const MODES: [LiveMode, string, string][] = ids.map((id) => [id, ...modeLabel(id)]);
 
   return (
     <div className="tile tile--cobalt live-card">
@@ -371,6 +414,23 @@ export function LiveTranscribe() {
       </div>
       {mode === "fast" && (
         <p className="live-warn">{t.fastWarn}</p>
+      )}
+      {models.length > 1 && (
+        <label className="live-check">
+          <span>{t.compareWith}</span>{" "}
+          <select
+            value={compare}
+            onChange={(e) => setCompare(e.target.value)}
+            disabled={recording}
+          >
+            <option value="">{t.compareNone}</option>
+            {MODES.filter(([m]) => m !== mode).map(([m, label]) => (
+              <option key={m} value={m}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
 
       <div className="live-controls">
@@ -435,6 +495,12 @@ export function LiveTranscribe() {
                       ? t.transcribing
                       : s.text || t.silence}
                   </span>
+                  {s.state === "done" && s.alt && (
+                    <span className="live-seg__text" style={{ display: "block", opacity: 0.7 }}>
+                      <small>{modeLabel(s.alt.model)[0]}: </small>
+                      {s.alt.text || t.silence}
+                    </span>
+                  )}
                   {s.state === "done" && s.text && !noVoice && (
                     <button
                       type="button"
@@ -479,7 +545,7 @@ export function LiveTranscribe() {
             <span className="stage__label">
               {recording ? t.stageListening : t.stagePaused}
               {" · "}
-              {mode === "tuned" ? t.stageTuned : t.stageFast}
+              {mode === "tuned" ? t.stageTuned : mode === "fast" ? t.stageFast : modeLabel(mode)[0]}
             </span>
             <div className="stage__meter" aria-hidden="true">
               <div

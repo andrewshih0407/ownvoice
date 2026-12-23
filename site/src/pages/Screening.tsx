@@ -12,7 +12,7 @@ const WHO = [
 const STEPS = [
   { n: "01", t: "Bank the voice", d: "Where there is warning — scheduled surgery, or a progressive diagnosis — record the person while their speech is still clear. This is the step that makes restoration possible later, and it costs one session.", cls: "tile--cobalt" },
   { n: "02", t: "Speak normally", d: "No special task, no sustained vowels, no reading list. Ordinary connected speech into an ordinary microphone.", cls: "tile--sky" },
-  { n: "03", t: "Recognise", d: "The dysarthria-adapted model transcribes it. On simulated severe dysarthria this recovers 41% of the character errors stock recognition makes.", cls: "tile--violet" },
+  { n: "03", t: "Recognise", d: "The dysarthria-adapted model transcribes it. Across 21 Mandarin-speaking patients, training on real patient speech cut character errors 79% compared with stock Whisper.", cls: "tile--violet" },
   { n: "04", t: "Check the tone", d: "Segmental tone error rate flags syllables where the segment was right and the tone was wrong — the errors that silently change meaning.", cls: "tile--tangerine" },
 ];
 
@@ -45,7 +45,7 @@ export function Screening() {
         </div>
       </section>
 
-      <section className="section" style={{ background: "#0b0a10", color: "var(--cream)" }}>
+      <section className="section" style={{ background: "#0a1130", color: "var(--cream)" }}>
         <div className="container">
           <Reveal as="p" className="eyebrow" style={{ color: "var(--sky)" }}>The flow</Reveal>
           <Reveal as="h2" className="display-lg" delay={60} style={{ marginBottom: "0.6em" }}>
@@ -81,7 +81,7 @@ export function Screening() {
         </div>
       </section>
 
-      <section className="section" style={{ background: "#0b0a10", color: "var(--cream)" }}>
+      <section className="section" style={{ background: "#0a1130", color: "var(--cream)" }}>
         <div className="container">
           <Reveal as="p" className="eyebrow" style={{ color: "var(--tangerine)" }}>Not built yet</Reveal>
           <Reveal as="h2" className="display-lg" delay={60} style={{ marginBottom: "0.6em" }}>
@@ -92,7 +92,7 @@ export function Screening() {
               <Reveal key={x.t} className="tile tile--ink" delay={i * 70}
                 style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.14)" }}>
                 <h3>{x.t}</h3>
-                <p style={{ color: "rgba(244,239,230,0.8)", marginTop: "0.4em" }}>{x.d}</p>
+                <p style={{ color: "rgba(241,244,252,0.8)", marginTop: "0.4em" }}>{x.d}</p>
               </Reveal>
             ))}
           </div>
@@ -112,11 +112,11 @@ export function Screening() {
           <Reveal className="tile tile--pink">
             <h3>Please read</h3>
             <p style={{ marginTop: "0.5em" }}>
-              OwnVoice is a research prototype built on openly licensed public
-              datasets. It is an
+              OwnVoice is a research prototype built on public speech
+              data and research recordings of patients. It is an
               accessibility aid, not a medical device, and it does not diagnose
-              anything. Every result published so far is measured on simulated
-              dysarthria. Do not upload real patient information.
+              anything. Results come from research recordings of 29 patients and
+              from simulated speech; there has been no clinical trial. Do not upload real patient information.
             </p>
           </Reveal>
         </div>

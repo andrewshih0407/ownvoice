@@ -111,7 +111,7 @@ export function Evidence() {
         .ev-nav__item.is-on { opacity:1; }
         .ev-nav__n { font-family:var(--font-display); font-weight:900; font-size:0.9rem; }
         .ev-nav__k { font-weight:600; }
-        .ev-nav__bar { position:absolute; left:0; bottom:0; height:3px; width:100%; background:rgba(20,17,15,0.12); }
+        .ev-nav__bar { position:absolute; left:0; bottom:0; height:3px; width:100%; background:rgba(13,22,54,0.12); }
         .ev-nav__fill { height:100%; background:var(--ink); transition:width .4s ease; }
 
         .ev-track { display:flex; height:100vh; width:500vw; }

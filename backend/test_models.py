@@ -25,7 +25,9 @@ def client(tmp_path, monkeypatch):
 def test_models_lists_stock_and_default(client):
     c, _ = client
     ids = [m["id"] for m in c.get("/models").json()["models"]]
-    assert ids[0] == "tuned" and "base" in ids and "fast" in ids
+    assert "base" in ids and "fast" in ids
+    # The fine-tune is listed only where its weights exist (never in git), and then first.
+    assert ids[0] == "tuned" if server._present(server.TUNED_DIR) else "tuned" not in ids
 
 
 def test_adapters_follow_enrollment_fallback(client):

@@ -16,7 +16,7 @@ Pipeline (enroll()), two fallback rules:
 Modes:
   enroll   one speaker's recordings from a manifest (JSONL: {"audio_path": ..., "text": ...})
            python enroll_lora.py enroll --base ../runs/final_small/final/model \
-               --manifest my_clips.jsonl --language zh --out ../adapters/patient01 [--fallback crossfit]
+               --manifest my_clips.jsonl --language zh --out ../runs/adapters/patient01 [--fallback crossfit]
   curve    the study: every dysarthric speaker of --corpus, N in --ns, base = the CV fold model that never
            heard them (runs/cv_mdsc_base), test = the published 20 held-out clips per speaker (real_cv.eval_sample,
            seed 0); for TORGO also up to TORGO_SENTENCES of the speaker's sentences (>= 5 words), flagged.

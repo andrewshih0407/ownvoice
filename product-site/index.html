@@ -24,14 +24,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/styles.css" />
 <link rel="stylesheet" href="/pixel.css" />
+<link rel="stylesheet" href="/build.css" />
 <script>
 /* motion on: the page arrives with motion.js. The opening plays once per tab, never with reduced motion. */
 try {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.documentElement.classList.add("moving");
-    if (!sessionStorage.getItem("ownvoice.opened")) document.documentElement.classList.add("is-opening");
+    if (!sessionStorage.getItem("ownvoice.opened") && !/[?&]build\b/.test(location.search)) document.documentElement.classList.add("is-opening");
   }
   if (/[?&]pixel\b/.test(location.search)) document.documentElement.classList.add("pixel");
+  if (/[?&]build\b/.test(location.search)) document.documentElement.classList.add("build");
 } catch (e) {}
 </script>
 </head>
@@ -319,5 +321,6 @@ try {
 <script src="/live.js"></script>
 <script src="/motion.js"></script>
 <script src="/pixel.js"></script>
+<script src="/build.js"></script>
 </body>
 </html>

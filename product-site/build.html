@@ -1,0 +1,2439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>OwnVoice: captions for speech that is hard to understand</title>
+<meta name="description" content="OwnVoice turns unclear Mandarin speech into captions people can read. Free, with public source code, and tested on recordings from 29 patients." />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="theme-color" content="#f6f7fb" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="OwnVoice" />
+<meta property="og:title" content="OwnVoice: captions for speech that is hard to understand" />
+<meta property="og:description" content="Captions for Mandarin speech affected by illness or surgery. Hear the problem, see the results on real patients, and try it." />
+<meta property="og:url" content="https://www.ownvoice.dev/" />
+<meta property="og:image" content="https://www.ownvoice.dev/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://www.ownvoice.dev/og-image.jpg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+/* OwnVoice homepage. Paper page, hairline grids with registration squares, one grotesk and a
+   mono for labels. Blue is the voice made readable; orange is the voice itself; night is the
+   card that listening happens on. Motion is set up here and driven by motion.js. */
+:root{
+  --blue:#2448e0; --blue-deep:#1b36b4; --night:#0a1130; --ink:#0d1636;
+  --paper:#f6f7fb; --lift:#fff; --mute:#535d83; --rule:#dde2f0; --haze:#c9d3fb; --tint:#e8edfd;
+  --voice:#ff6a1f; --amber:#ffc46b;
+  --face:'Instrument Sans','Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --han:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  --mono:ui-monospace,'Cascadia Code','SF Mono',Menlo,Consolas,monospace;
+  --pad:clamp(1.25rem,4vw,4rem); --gap:clamp(6rem,13vw,12rem); --big:clamp(1.375rem,2.6vw,2.5rem);
+  --ease:cubic-bezier(.2,.8,.2,1); --out:cubic-bezier(.16,1,.3,1); --inout:cubic-bezier(.65,0,.35,1); --pop:cubic-bezier(.3,1.35,.4,1);
+  --grid:linear-gradient(rgb(13 22 54/.05) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgb(13 22 54/.05) 1px,transparent 1px) 0 0/48px 48px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.125rem/1.6 var(--face);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+img,canvas,svg{display:block;max-width:100%}
+img{height:auto}
+h1,h2,h3{text-wrap:balance;font-weight:600}
+p{text-wrap:pretty}
+h2{font-size:clamp(2.5rem,5.4vw,5.2rem);line-height:1;letter-spacing:-.045em}
+h3{font-size:clamp(1.5rem,2.2vw,2rem);line-height:1.1;letter-spacing:-.025em}
+html:lang(zh) :is(h1,h2,h3){letter-spacing:0;line-height:1.18;font-weight:700}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:8px}
+.hear :focus-visible{outline-color:#fff}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:12px;top:-80px;z-index:99;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px}
+.skip:focus{top:12px}
+
+/* section labels: a number in a box, then a word, in mono */
+.label{display:flex;align-items:center;gap:10px;margin-bottom:clamp(1.25rem,2.4vw,2rem);font:500 .8125rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.label b{padding:6px 8px 5px;background:var(--ink);color:#fff;font-weight:600}
+.label-dark{color:#aab6e6}
+.label-dark b{background:var(--voice);color:var(--night)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border:0;border-radius:999px;background:#fff;color:var(--ink);font-weight:600;font-size:1.0625rem;text-decoration:none;transition:transform .3s var(--pop),background-color .25s,color .25s,box-shadow .25s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.96)}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-ink:hover{background:var(--blue)}
+.btn-quiet{background:#fff;box-shadow:inset 0 0 0 1.5px var(--rule)}
+.btn-quiet:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn-small{min-height:42px;padding:0 18px;font-size:.9688rem}
+
+/* nav: a wide outlined pill that draws in narrower once you scroll */
+.nav{position:fixed;z-index:20;top:12px;left:var(--pad);right:var(--pad);display:flex;align-items:center;gap:clamp(.75rem,2vw,1.75rem);padding:6px 6px 6px 22px;border-radius:999px;background:rgb(246 247 251/.72);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);box-shadow:inset 0 0 0 1px rgb(13 22 54/.14);transition:left .8s var(--inout),right .8s var(--inout),box-shadow .3s}
+.nav.is-solid{left:max(10px,calc(50% - 470px));right:max(10px,calc(50% - 470px));box-shadow:inset 0 0 0 1px rgb(13 22 54/.14),0 14px 34px -22px rgb(13 22 54/.45)}
+.nav-brand{font-weight:700;font-size:1.2rem;letter-spacing:-.03em;text-decoration:none;padding:8px 0}
+.nav-links{display:flex;gap:clamp(1rem,2.2vw,2rem);margin-left:auto}
+.nav-links a{text-decoration:none;font-size:.9688rem;padding:10px 0;color:var(--mute);transition:color .2s}
+.nav-links a:hover{color:var(--ink)}
+.lang{min-width:44px;min-height:42px;padding:0 10px;border:0;background:none;font-size:.9688rem;font-weight:600;border-radius:999px}
+.lang:hover{background:rgb(13 22 54/.06)}
+.nav .btn-small{background:var(--ink);color:#fff}
+.nav .btn-small:hover{background:var(--blue)}
+
+/* ------------------------------------------------------------- opening */
+/* Paper, four hairlines around a centre square, a tone drawing itself, a counter. On finishing,
+   the lines travel to the hero's tile band and the mark lands on its centre tile (motion.js). */
+.opening{display:none}
+.is-opening .opening{display:block;position:fixed;inset:0;z-index:100;background:var(--paper);transition:background-color .5s}
+.opening.is-out{background:transparent;pointer-events:none}
+.op-line{position:absolute;background:rgb(13 22 54/.28);transition:transform 1s var(--inout),opacity .5s}
+.op-t,.op-b{left:0;right:0;height:1px;top:0;transform:translateY(var(--y,50vh)) scaleX(var(--s,0))}
+.op-l,.op-r{top:0;bottom:0;width:1px;left:0;transform:translateX(var(--x,50vw)) scaleY(var(--s,0))}
+.op-dot{position:absolute;left:-3px;top:-3px;width:7px;height:7px;background:var(--ink);transform:translate(var(--x,50vw),var(--y,50vh));opacity:var(--o,0);transition:transform 1s var(--inout),opacity .3s}
+.op-mark{position:absolute;left:0;top:0;width:var(--w,120px);height:var(--w,120px);border-radius:50%;background:var(--voice);transform:translate(var(--x,calc(50vw - 60px)),var(--y,calc(50vh - 60px))) scale(var(--ms,0));transition:transform 1s var(--inout),opacity .4s}
+.op-mark svg{width:100%;height:100%}
+.op-mark path{fill:none;stroke:var(--night);stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:var(--draw,100);transition:stroke-dashoffset 1.1s var(--inout),opacity .3s}
+.op-count{position:absolute;left:50%;bottom:clamp(24px,6vh,56px);transform:translateX(-50%);font:500 .9375rem/1 var(--mono);letter-spacing:.06em;color:var(--ink);transition:opacity .3s}
+.opening.is-out :is(.op-count,.op-line,.op-dot){opacity:0}
+.opening.is-out .op-mark{opacity:0;transition-delay:0s,.15s}
+
+/* ---------------------------------------------------------------- hero */
+.hero{position:relative;padding:clamp(120px,17svh,170px) 0 0;min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
+.hero-copy{display:grid;grid-template-columns:1.45fr 1fr;gap:28px clamp(2rem,6vw,7rem);align-items:end;padding:0 var(--pad)}
+.hero h1{font-size:clamp(3rem,6.4vw,6.8rem);line-height:.98;letter-spacing:-.05em}
+html:lang(zh) .hero h1{font-size:clamp(2.6rem,5.6vw,6rem);letter-spacing:.01em;line-height:1.12}
+.h1-art{display:block}
+.h1-line{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.h1-line>span{display:block}
+/* the rotating words: one shows, the next waits below the line, the last leaves upward */
+.rot{display:inline-grid;vertical-align:bottom;overflow:hidden;transition:width .6s var(--inout);color:var(--blue)}
+.rot>span{grid-area:1/1;justify-self:start;white-space:nowrap;transform:translateY(105%);transition:transform .7s var(--inout)}
+.rot>span.is-on{transform:none}
+.rot>span.is-gone{transform:translateY(-105%)}
+.hero-side p{max-width:38ch;font-size:clamp(1.125rem,1.35vw,1.3125rem);line-height:1.5}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+
+/* the tile band: a grid of shapes in the page's colours, framed by hairlines that run off the
+   page, with a registration square wherever two lines cross */
+.band{--cols:11;--side:clamp(0px,9vw,150px);position:relative;margin-top:clamp(40px,7svh,80px);padding:0 calc(var(--pad) + var(--side))}
+.band::before,.band::after{content:"";position:absolute;left:0;right:0;height:1px;background:rgb(13 22 54/.18)}
+.band::before{top:0}.band::after{bottom:0}
+.tiles{position:relative;display:grid;grid-template-columns:repeat(var(--cols),1fr);border-left:1px solid rgb(13 22 54/.18);border-right:1px solid rgb(13 22 54/.18)}
+.tiles::before,.tiles::after{content:"";position:absolute;inset:-4px;pointer-events:none;background:linear-gradient(var(--ink) 0 0) 0 0/7px 7px no-repeat,linear-gradient(var(--ink) 0 0) 100% 0/7px 7px no-repeat,linear-gradient(var(--ink) 0 0) 0 100%/7px 7px no-repeat,linear-gradient(var(--ink) 0 0) 100% 100%/7px 7px no-repeat}
+.tiles::after{display:none}
+.band-lab{position:absolute;font:500 .75rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.bl-1{top:14px;left:var(--pad)}
+.bl-2{top:14px;right:var(--pad)}
+.bl-3{bottom:14px;left:var(--pad)}
+.bl-4{bottom:14px;right:var(--pad)}
+.tile{position:relative;aspect-ratio:1;display:grid;place-items:center}
+.tile i{position:absolute;inset:0;background:var(--c,var(--blue));transition:transform .55s var(--pop),border-radius .55s var(--inout)}
+.tile:hover i{transform:rotate(90deg)}
+.tile.is-swap i{transform:scale(0);transition:transform .28s cubic-bezier(.5,0,.75,0)}
+/* shapes: circle, four quarter-circles, half-disc, triangle, diamond, square, and empty */
+.s-circle i{border-radius:50%}
+.s-q1 i{border-radius:100% 0 0 0}.s-q2 i{border-radius:0 100% 0 0}.s-q3 i{border-radius:0 0 100% 0}.s-q4 i{border-radius:0 0 0 100%}
+.s-half i{border-radius:999px 999px 0 0;top:0;bottom:0}
+.s-tri i{clip-path:polygon(0 100%,100% 100%,0 0)}
+.s-diamond i{inset:14%;rotate:45deg}
+.s-empty i{background:none}
+.tile-play{border:0;padding:0;background:none;z-index:1}
+.tile-play::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--voice);transition:transform .4s var(--pop)}
+.tile-play:hover::before{transform:scale(1.06)}
+.tile-play:active::before{transform:scale(.94)}
+.tile-play svg{position:relative;width:46%}
+.tile-play path{fill:var(--night);transition:opacity .18s}
+.tile-play .i-stop,.tile-play.is-on .i-play{opacity:0}
+.tile-play.is-on .i-stop{opacity:1}
+
+/* ------------------------------------------- what it is, and the tone orbit */
+.what{padding:var(--gap) var(--pad) 0;background:var(--grid)}
+.what-p{max-width:30ch;margin-left:auto;font-size:clamp(1.75rem,3.4vw,3.4rem);line-height:1.12;letter-spacing:-.03em;font-weight:500}
+html:lang(zh) .what-p{max-width:22em;letter-spacing:0;line-height:1.4}
+.tone{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(2rem,6vw,6rem);align-items:center;padding:clamp(4rem,8vw,7rem) 0 var(--gap)}
+.orbit{--r:clamp(150px,17vw,235px);--t:clamp(96px,10vw,140px);position:relative;width:calc(var(--r)*2 + var(--t));aspect-ratio:1;justify-self:center}
+.ring{position:absolute;inset:0;rotate:var(--spin,0deg)}
+.ring>*{position:absolute;left:50%;top:50%;width:var(--t);aspect-ratio:1;margin:calc(var(--t)/-2) 0 0 calc(var(--t)/-2);transform:rotate(calc(var(--a)*45deg)) translateY(calc(var(--r)*-1)) rotate(calc(var(--a)*-45deg - var(--spin,0deg)))}
+.ring button{display:grid;align-content:center;justify-items:center;gap:2px;padding:10px;border:0;border-radius:14px;background:var(--amber);text-align:center;transition:background-color .25s,color .25s,scale .4s var(--pop)}
+.ring button:nth-of-type(2){background:var(--haze)}
+.ring button:nth-of-type(3){background:var(--tint)}
+.ring button:nth-of-type(4){background:#ffd9c4}
+.ring button:hover{scale:1.06}
+.ring button.is-on{background:var(--blue);color:#fff}
+.ring b{font:700 clamp(1.6rem,2.6vw,2.4rem)/1 var(--han)}
+.ring i{font-style:normal;font-size:.875rem;color:var(--mute)}
+.ring button.is-on i{color:#d5ddff}
+.ring button span{font-size:.8125rem;font-weight:600;line-height:1.2;transition:opacity .25s,filter .25s}
+.ring svg{width:80%;height:22px;overflow:visible;margin:4px 0}
+.ring path{fill:none;stroke:var(--voice);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke;transform-origin:50% 50%;transform-box:view-box;transition:transform .7s var(--out)}
+.ring button.is-on path{stroke:#fff}
+.ring.is-flat path{transform:scaleY(.001)}
+.ring.is-flat [data-tone="1"] path{transform:translateY(36px)}
+.ring.is-flat button span{filter:blur(5px);opacity:.55}
+.deco{border-radius:50%;scale:.42;background:var(--blue)}
+.d-2{border-radius:0;rotate:45deg;background:var(--voice)}
+.d-3{background:var(--night);border-radius:0 0 999px 999px}
+.d-4{border-radius:6px;background:var(--haze)}
+.hub{position:absolute;left:50%;top:50%;width:calc(var(--r)*.82);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--voice)}
+.hub path{fill:none;stroke:var(--night);stroke-width:7;stroke-linecap:round}
+.tone-text h2{margin-bottom:22px}
+.tone-text p{max-width:42ch;color:var(--mute);margin-bottom:26px}
+
+/* ------------------------------------------------- listening, on a night card */
+/* The card rises over the section above, grows to the full screen and holds while the four
+   levels pop in between brackets; then the transcripts arrive. */
+.hear{position:relative;z-index:1;height:260vh;margin-top:-45svh;view-timeline:--hear}
+.hear-pin{position:sticky;top:0;height:100svh;display:grid}
+.hear-card{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto 1fr auto;column-gap:clamp(1rem,3vw,3rem);padding:clamp(96px,13svh,130px) var(--pad) max(28px,env(safe-area-inset-bottom));color:#fff}
+.hear-card::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--night)}
+.hear-card .label{grid-column:1/-1}
+.hear h2{grid-column:1/3;max-width:14ch;font-size:clamp(2.4rem,5vw,5rem)}
+.levels{grid-column:1/-1;grid-row:3;align-self:center;justify-self:center;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}
+.levels button{min-height:56px;padding:0 clamp(20px,2.4vw,32px);border:0;border-radius:999px;background:#eef1fb;color:var(--night);font-weight:600;font-size:clamp(1.05rem,1.6vw,1.5rem);transition:background-color .25s,color .25s,transform .35s var(--pop)}
+.levels button:hover{transform:translateY(-3px)}
+.levels button[aria-pressed="true"]{background:var(--voice)}
+.paren{font-size:clamp(3rem,6vw,5.5rem);font-weight:300;line-height:1;color:#aab6e6}
+.console{grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:auto 1fr;gap:12px clamp(1.25rem,3vw,2.5rem);align-items:center;padding-top:22px;border-top:1px solid rgb(255 255 255/.16)}
+.play{width:68px;height:68px;border:0;border-radius:50%;background:var(--voice);color:var(--night);display:grid;place-items:center;transition:transform .35s var(--pop)}
+.play:hover{transform:scale(1.07)}
+.play:active{transform:scale(.94)}
+.play svg{width:30px}
+.play path{fill:currentColor;transition:opacity .18s}
+.play .i-stop,.play.is-on .i-play{opacity:0}
+.play.is-on .i-stop{opacity:1}
+.heard{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px 28px}
+.heard dt{font-size:.9375rem;color:#aab6e6}
+.heard dd{font:600 clamp(1.125rem,1.9vw,2rem)/1.5 var(--han);letter-spacing:.02em;white-space:nowrap}
+.heard em{font-style:normal;color:var(--amber);text-decoration:underline wavy var(--voice) 2px;text-underline-offset:.24em}
+.console-note{grid-column:1/-1;font-size:1rem;color:#c9d2f3;min-height:1.6em}
+
+/* -------------------------------------------------------- exploded voice */
+.apart{height:300vh}
+.apart-stage{position:sticky;top:0;height:100svh;min-height:600px;overflow:hidden;padding:clamp(96px,13svh,130px) var(--pad) 0;background:radial-gradient(70% 60% at 42% 60%,var(--tint) 0,transparent 70%)}
+.apart h2{position:relative;z-index:2;max-width:13ch;font-size:clamp(2.4rem,4.6vw,4.6rem)}
+.apart canvas{position:absolute;left:-1vw;top:58%;height:min(88svh,56vw);width:auto;max-width:none;aspect-ratio:1280/1024;transform:translateY(-50%)}
+.apart-list{position:absolute;right:var(--pad);top:58%;height:min(88svh,56vw);width:23vw;transform:translateY(-50%)}
+.apart-list li{position:absolute;opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*18px))}
+.apart-list li:nth-child(1){top:17%}
+.apart-list li:nth-child(2){top:43%}
+.apart-list li:nth-child(3){top:69%}
+.apart-list h3{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.apart-list h3::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--voice)}
+.apart-list li:nth-child(2) h3::before{background:#5b86ff}
+.apart-list li:nth-child(3) h3::before{background:var(--blue-deep)}
+.apart-list p{font-size:1.0625rem;line-height:1.5;color:var(--mute)}
+.apart-note{position:absolute;right:var(--pad);width:23vw;top:clamp(96px,13svh,130px);font-size:.9375rem;color:var(--mute)}
+
+/* -------------------------------------------------------------- results */
+.results{padding:var(--gap) var(--pad);background:var(--lift)}
+.results-head{display:grid;grid-template-columns:1.7fr 1fr;gap:24px clamp(1.75rem,6vw,6.875rem);align-items:end}
+.results-head p{color:var(--mute)}
+.bigs{display:grid;grid-template-columns:1fr 1fr;margin-top:clamp(2.5rem,5vw,4.5rem);border-top:1px solid var(--rule)}
+.big{display:grid;gap:6px;padding:clamp(1.25rem,2.5vw,2rem) 0}
+.big+.big{padding-left:clamp(1.25rem,3vw,3rem);border-left:1px solid var(--rule)}
+.big b{font-size:clamp(4.5rem,11vw,10rem);line-height:.9;letter-spacing:-.06em;font-weight:600;font-variant-numeric:tabular-nums}
+.big-own b{color:var(--blue)}
+.big span{font:500 .8125rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.drop{margin-top:clamp(1.5rem,3vw,3rem)}
+.drop-plot{position:relative;height:clamp(20rem,40vw,34rem);display:flex;background:repeating-linear-gradient(to top,var(--rule) 0 1px,transparent 1px calc(100%/3))}
+.drop-plot::before{content:"";position:absolute;inset:-12px;pointer-events:none;background:linear-gradient(var(--ink) 0 0) 0 0/7px 7px no-repeat,linear-gradient(var(--ink) 0 0) 100% 0/7px 7px no-repeat,linear-gradient(var(--ink) 0 0) 0 100%/7px 7px no-repeat,linear-gradient(var(--ink) 0 0) 100% 100%/7px 7px no-repeat}
+.tick{position:absolute;left:0;transform:translateY(-110%);font:.8125rem var(--mono);color:var(--mute)}
+.col{position:relative;flex:1;--w:clamp(.3125rem,.9vw,.8125rem)}
+.col:first-of-type{margin-left:clamp(1.625rem,4vw,3.75rem)}
+.col i{position:absolute;left:50%;bottom:var(--b);height:calc(var(--a) - var(--b));width:var(--w);margin-left:calc(var(--w)/-2);background:linear-gradient(to top,var(--blue),rgb(36 72 224/.08));transform-origin:top;transition:transform 1.1s var(--out) calc(var(--n)*30ms);border-radius:99px}
+.col :is(u,s){position:absolute;left:50%;width:clamp(.6875rem,1.6vw,1.4375rem);aspect-ratio:1;border-radius:50%;transform:translate(-50%,50%)}
+.col u{bottom:var(--a);background:var(--lift);border:2.5px solid var(--ink)}
+.col s{bottom:var(--b);background:var(--blue);transition:opacity .4s calc(var(--n)*30ms + .6s)}
+.drop.is-wait i{transform:scaleY(0)}
+.drop.is-wait s{opacity:0}
+.col:hover{background:rgb(36 72 224/.06);border-radius:8px}
+.drop figcaption{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:22px;font-size:1rem}
+.key{display:inline-flex;align-items:center;gap:10px}
+.key::before{content:"";width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink)}
+.key-solid::before{background:var(--blue);border-color:var(--blue)}
+.readout{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute)}
+.results-notes{margin-top:clamp(2.75rem,5vw,4.75rem);display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:28px clamp(1.75rem,4vw,4.5rem);color:var(--mute)}
+.results-notes b{display:block;font-size:1.2rem;font-weight:600;color:var(--ink);margin-bottom:4px}
+
+/* ------------------------------------- use: a deck of cards that stack as you scroll */
+.use{padding:var(--gap) var(--pad);background:var(--grid)}
+.use>h2{margin-bottom:clamp(2.5rem,5vw,4.75rem);max-width:14ch}
+.use-item{position:sticky;top:calc(88px + var(--i,0)*16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(76svh,660px);margin-bottom:clamp(1.25rem,2vw,1.75rem);border-radius:var(--big);overflow:hidden;background:var(--lift);box-shadow:0 30px 80px -42px rgb(20 40 130/.4);transform-origin:50% 0;transform:scale(var(--shrink,1))}
+.use-item:nth-of-type(2){--i:1}
+.use-item:nth-of-type(3){--i:2}
+.use-item::after{content:"";position:absolute;inset:0;background:var(--night);opacity:calc((1 - var(--shrink,1))*4);pointer-events:none}
+.use-text{padding:clamp(1.625rem,4vw,3.75rem)}
+.use-n{font:600 1.25rem/1 var(--mono)}
+.use-n small{font-size:.75em;color:var(--mute)}
+.use-item h3{font-size:clamp(2rem,3.4vw,3.2rem);margin:clamp(1rem,2vw,1.6rem) 0 14px;letter-spacing:-.04em}
+.use-text>p:not(.use-n){max-width:44ch;color:var(--mute)}
+.use-text>p.status{color:var(--ink);margin-bottom:12px}
+.use-item .btn{margin-top:26px}
+.use-pic{display:grid;align-items:end;justify-items:center;padding:clamp(1.5rem,3vw,3rem) clamp(1.5rem,3vw,3rem) 0}
+.use-demo .use-pic{background:var(--haze)}
+.use-ext .use-pic{background:var(--blue)}
+.use-app .use-pic{background:var(--amber)}
+.use-pic img{width:100%;border-radius:16px 16px 0 0;box-shadow:0 24px 60px -24px rgb(10 17 48/.5)}
+.use-ext .use-pic img{width:min(100%,360px);aspect-ratio:1000/1100;object-fit:cover;object-position:top}
+.status{display:flex;align-items:center;gap:10px;font-size:.9688rem;font-weight:600}
+.status::before{content:"";width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor}
+.status.is-live::before{background:#0b8a4c;box-shadow:0 0 0 4px rgb(11 138 76/.15)}
+details{margin-top:22px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.5em;font-weight:300;line-height:1;transition:transform .35s var(--pop)}
+details[open] summary::after{transform:rotate(45deg)}
+.use details ol{counter-reset:s;display:grid;gap:12px;font-size:1.0625rem;padding-top:6px;color:var(--mute)}
+.use details li{counter-increment:s;padding-left:34px;position:relative}
+.use details li::before{content:counter(s);position:absolute;left:0;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
+.use details code{background:var(--paper);padding:2px 6px;border-radius:5px;color:var(--ink)}
+.phones{display:flex;justify-content:center;gap:clamp(.5rem,1.2vw,1.25rem);align-items:flex-start;padding-bottom:0;overflow:hidden}
+.phones img{width:31%;max-width:220px;border-radius:clamp(.875rem,2vw,1.5rem);box-shadow:0 20px 50px -18px rgb(90 45 0/.55)}
+.phones img:nth-child(1){translate:0 14%}
+.phones img:nth-child(3){translate:0 24%}
+
+/* live captions, shown only when a model answers */
+.live{margin:0 var(--pad) var(--gap);padding:clamp(1.625rem,4vw,4rem);border-radius:var(--big);background:var(--blue);color:#fff;display:grid;gap:18px}
+.live-bar{display:flex;align-items:center;gap:18px}
+.live-bar .is-rec{background:var(--voice)}
+.live-meter{flex:1;height:8px;border-radius:9px;background:rgb(255 255 255/.25);overflow:hidden}
+.live-meter div{height:100%;width:0;background:#fff}
+.live-out{min-height:120px;max-height:340px;overflow-y:auto;padding:18px 20px;border-radius:14px;background:var(--blue-deep);font-size:clamp(1.25rem,2.2vw,1.75rem);font-weight:600}
+.live__line{margin-bottom:8px}
+.live__line.is-pending{opacity:.7;font-weight:400}
+.live__line.is-err{font-size:1.0625rem;font-weight:400}
+.live-err:empty{display:none}
+
+/* ----------------------------------------------------------------- code */
+.code{padding:var(--gap) var(--pad);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(1.75rem,5vw,5.5rem);align-items:center}
+.code h2{margin-bottom:22px;font-size:clamp(2.3rem,4.4vw,4.2rem)}
+.code p:not(.label){color:var(--mute)}
+.code p+p{margin-top:14px}
+.code p.code-links{display:flex;flex-wrap:wrap;gap:4px 24px;font-weight:600;color:var(--ink)}
+.code-links a{padding:10px 0}
+.code-links a:hover{color:var(--blue)}
+pre{--in:clamp(1.25rem,2.6vw,2.5rem);margin:0;padding:var(--in) 0;border-radius:var(--big);background:var(--night);color:#dbe3ff;font:500 clamp(.875rem,1.16vw,1.0625rem)/1.75 var(--mono);overflow-x:auto;box-shadow:0 30px 80px -40px rgb(10 17 48/.6)}
+pre code{display:block;width:max-content;min-width:100%;font-size:1em;padding:0 var(--in);overflow-wrap:normal}
+pre u{text-decoration:none;color:#8fb0ff}
+pre mark{display:inline-block;min-width:calc(100% + 2*var(--in));margin:0 calc(-1*var(--in));padding:0 var(--in);background:var(--voice);color:var(--night)}
+.code figcaption{margin-top:12px;font:.9375rem var(--mono);color:var(--mute)}
+
+/* --------------------------------------------------------------- awards */
+.awards{padding:0 var(--pad) var(--gap)}
+.awards>h2{font:500 .8125rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:18px}
+.awards li{display:grid;grid-template-columns:1.5fr 1.2fr auto;gap:8px clamp(1.25rem,4vw,4rem);align-items:baseline;padding:clamp(1.125rem,2.2vw,2rem) 0;border-top:1px solid var(--rule)}
+.awards li:last-child{border-bottom:1px solid var(--rule)}
+.awards h3{font-size:clamp(2.2rem,5.4vw,5rem);letter-spacing:-.05em}
+.awards p{color:var(--mute)}
+.awards span{font:600 1rem var(--mono)}
+
+/* ------------------------------------------------------------------ faq */
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(2rem,6vw,6rem);padding:0 var(--pad) var(--gap)}
+.faq h2{max-width:10ch}
+.faq-list{border-top:1px solid var(--ink)}
+.faq details{margin:0;border-bottom:1px solid var(--ink)}
+.faq summary{justify-content:space-between;gap:24px;padding:clamp(1rem,2vw,1.5rem) 0;font-size:clamp(1.2rem,2vw,1.75rem);letter-spacing:-.02em}
+.faq summary::after{font-size:2em}
+.faq details p{max-width:52ch;padding:0 0 clamp(1rem,2vw,1.5rem);color:var(--mute)}
+
+/* --------------------------------------------------------------- footer */
+.foot{padding:0 var(--pad) max(24px,env(safe-area-inset-bottom));overflow:hidden}
+.foot-card{display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between;align-items:end;padding:clamp(1.75rem,4vw,3.5rem);border-radius:var(--big);background:var(--lift);box-shadow:inset 0 0 0 1px var(--rule)}
+.foot-card p{max-width:50ch;margin-top:18px;color:var(--mute)}
+.foot-cta{display:flex;flex-wrap:wrap;gap:12px}
+.foot-mark{margin:clamp(2.5rem,6vw,5rem) 0 0 -.05em;font-size:19.2vw;line-height:.8;font-weight:600;letter-spacing:-.07em;white-space:nowrap;color:var(--blue)}
+.foot-field{position:relative;margin:clamp(1.5rem,3vw,2.5rem) calc(-1*var(--pad)) 0}
+.foot-field canvas{width:100%;height:clamp(200px,24vw,340px);cursor:crosshair;touch-action:pan-y}
+.foot-field p{position:absolute;left:var(--pad);bottom:clamp(12px,2vw,20px);max-width:calc(100% - 2*var(--pad));padding:7px 11px 6px;background:var(--night);color:#fff;font:500 .8125rem/1.35 var(--mono);pointer-events:none}
+.foot-legal{display:flex;flex-wrap:wrap;gap:6px 32px;justify-content:space-between;margin-top:clamp(1.5rem,3vw,2.5rem);font-size:.9375rem;color:var(--mute)}
+
+/* =============================================================== motion */
+/* Everything below is set only when motion is on (the "moving" class), so without scripts or
+   with reduced motion the page is simply finished. */
+
+/* lines of a heading or paragraph rise out of a mask, one after another (motion.js splits them) */
+.moving .mask .ln{display:block;overflow:hidden;padding-bottom:.1em;margin-bottom:-.1em}
+.moving .mask .ln>span{display:block;transform:translateY(110%);transition:transform 1s var(--inout) calc(var(--l,0)*90ms)}
+.moving .mask.in .ln>span{transform:none}
+/* smaller things rise out of a soft blur */
+.moving .rise{opacity:0;translate:0 28px;filter:blur(8px);transition:opacity .9s var(--out) var(--d,0s),translate 1s var(--out) var(--d,0s),filter .9s var(--out) var(--d,0s)}
+.moving .rise.in{opacity:1;translate:none;filter:none}
+
+/* hero: tiles pop in from the centre outwards once the page is ready */
+.moving .tile i{transform:scale(0)}
+.moving.is-ready .tile:not(.is-swap) i{transform:none;transition-delay:var(--td,0s)}
+.moving.is-ready .tile:not(.is-swap):hover i{transform:rotate(90deg);transition-delay:0s}
+.moving .tile-play::before{transform:scale(0)}
+.moving.is-ready .tile-play::before{transform:none;transition-delay:.1s}
+.moving .tile-play svg{opacity:0;transition:opacity .4s .5s}
+.moving.is-ready .tile-play svg{opacity:1}
+.moving .band::before,.moving .band::after{transform:scaleX(0);transition:transform 1.2s var(--inout)}
+.moving.is-ready .band::before,.moving.is-ready .band::after{transform:none}
+.moving .h1-line>span{transform:translateY(110%);transition:transform 1.1s var(--inout) calc(var(--l,0)*110ms + .1s)}
+.moving.is-ready .h1-line>span{transform:none}
+
+@supports (animation-timeline:view()){
+@media (prefers-reduced-motion:no-preference){
+  /* the orbit turns with the scroll, never on its own */
+  .orbit{animation:spin linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+  /* the section under the night card falls back and blurs as the card covers it */
+  .what>:not(.tone),.tone>*{animation:recede linear both;animation-timeline:--hear;animation-range:entry 0% entry 100%}
+  /* the card grows from an inset rounded card to the full screen */
+  .hear-card::before{animation:grow linear both;animation-timeline:--hear;animation-range:entry 20% contain 12%}
+  .hear-card>:is(.label,h2){animation:fade-up linear both;animation-timeline:--hear;animation-range:contain 6% contain 18%}
+  .paren{animation:pop linear both;animation-timeline:--hear;animation-range:contain 16% contain 24%}
+  .levels button{animation:pop linear both;animation-timeline:--hear}
+  .levels button:nth-of-type(1){animation-range:contain 20% contain 30%}
+  .levels button:nth-of-type(2){animation-range:contain 26% contain 36%}
+  .levels button:nth-of-type(3){animation-range:contain 32% contain 42%}
+  .levels button:nth-of-type(4){animation-range:contain 38% contain 48%}
+  .console{animation:fade-up linear both;animation-timeline:--hear;animation-range:contain 46% contain 60%}
+  /* the phone screens fall in tilted and settle flat */
+  .phones img{animation:settle linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
+  .phones img:nth-child(2){--tilt:5deg;animation-range:entry 8% cover 46%}
+  .phones img:nth-child(3){--tilt:9deg;animation-range:entry 16% cover 52%}
+  /* the plot's hairlines draw across */
+  .drop-plot{animation:draw-x linear both;animation-timeline:view();animation-range:entry 0% cover 35%}
+}
+}
+@property --spin{syntax:"<angle>";inherits:true;initial-value:0deg}
+main{timeline-scope:--hear}   /* lets the section above the night card follow its timeline */
+@keyframes spin{from{--spin:-40deg}to{--spin:70deg}}
+@keyframes recede{to{opacity:.15;filter:blur(10px);scale:.95}}
+@keyframes grow{from{transform:translateY(12vh) scale(.88,.86);border-radius:calc(var(--big)*1.8)}to{transform:none;border-radius:0}}
+@keyframes fade-up{from{opacity:0;translate:0 40px}}
+@keyframes pop{0%{opacity:0;scale:.3;translate:0 30px}70%{opacity:1;scale:1.1;translate:0 -4px}100%{scale:1;translate:none}}
+@keyframes settle{from{translate:0 34%;rotate:var(--tilt,-8deg);opacity:0}}
+@keyframes draw-x{from{background-size:0 100%}to{background-size:100% 100%}}
+
+@media(max-width:860px){
+  body{font-size:1.0625rem}
+  .nav-links{display:none}
+  .lang{margin-left:auto}
+  .nav,.nav.is-solid{left:10px;right:10px}
+  .hero-copy,.results-head,.results-notes,.code,.faq,.tone{grid-template-columns:minmax(0,1fr)}
+  .hero h1{font-size:clamp(2.6rem,11vw,4.2rem)}
+  html:lang(zh) .hero h1{font-size:clamp(2.2rem,10vw,3.6rem)}
+  .band{--cols:7;--side:0px}
+  .band-lab{display:none}
+  .what-p{margin-left:0}
+  .orbit{--r:clamp(112px,32vw,150px);--t:clamp(84px,24vw,104px)}
+  .ring b{font-size:1.4rem}
+  .ring button span{font-size:.75rem}
+  .hear{margin-top:0;height:auto}
+  .hear-pin{position:relative;height:auto}
+  .hear-card{grid-template-columns:minmax(0,1fr);row-gap:22px;padding-top:84px}
+  .hear h2{grid-column:1}
+  .levels{grid-row:auto}
+  .console{grid-row:auto;grid-template-columns:minmax(0,1fr)}
+  .heard{grid-template-columns:1fr;gap:6px}
+  .heard div{display:grid;grid-template-columns:8.2em 1fr;align-items:baseline}
+  .heard dd{font-size:clamp(1rem,5.1vw,1.5rem)}
+  .console-note{min-height:4.8em;font-size:.9375rem}
+  .apart-stage{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:76px var(--pad) 18px}
+  .apart :is(h2,canvas,.apart-list,.apart-note){position:static;transform:none;inset:auto;width:auto;height:auto}
+  .apart canvas{width:calc(100% + 2*var(--pad));max-width:none;margin:0 calc(-1*var(--pad))}
+  .apart-list{display:grid;gap:10px}
+  .apart-list li{position:static}
+  .apart-list h3{font-size:1.2rem;margin:0}
+  .apart-list p{font-size:1rem}
+  .apart-note{font-size:.875rem;order:9}
+  .bigs{grid-template-columns:1fr}
+  .big+.big{padding-left:0;border-left:0;border-top:1px solid var(--rule)}
+  .readout{display:none}
+  .use-item{position:relative;top:auto;min-height:0;transform:none;grid-template-columns:minmax(0,1fr)}
+  .phones img{width:30%}
+  .awards li{grid-template-columns:1fr auto}
+  .awards p{grid-column:1;grid-row:2}
+}
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){
+  .hear-card::before{animation-range:entry 0% entry 60%}
+  .hear-card>*,.paren,.levels button,.console{animation:none!important}
+  .what>:not(.tone),.tone>*{animation:none!important}
+}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .opening{display:none!important}
+  *,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;animation:none!important}
+  .hear{margin-top:0;height:auto}
+  .hear-pin{position:relative;height:auto}
+  .apart{height:auto}
+  .apart-stage{position:relative}
+}
+@media(prefers-reduced-transparency:reduce){
+  .nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media(prefers-contrast:more){
+  :root{--mute:#2c3459;--rule:#8f9abf}
+  .heard dt,.console-note,.label-dark{color:#fff}
+}
+/* The self-building version (/?build), driven by build.js. The page is put together the way a
+   designer builds a frame, by a swarm of cursors working at once: guides are pulled from rulers,
+   layout lines are drawn node by node with a pen, boxes go in as gray placeholders and get their
+   style later, text is typed into outlined text boxes, and repeated items are duplicated and
+   then retyped. Elements are only hidden visually: they stay in the page for screen readers. */
+
+/* not built yet: clipped to nothing */
+.build .bt-wait{clip-path:inset(0 100% 100% 0)}
+/* placed but not styled: a flat gray box with nothing inside except what is built into it */
+.build .bt-gray{background:#d9d9d9!important;background-image:none!important;color:transparent!important;border-color:transparent!important;box-shadow:none!important;border-radius:0!important}
+.build .bt-gray::before,.build .bt-gray::after{opacity:0!important}
+.build .bt-gray *:not(.bt-t,.bt-t *){visibility:hidden}
+.build img.bt-gray{object-position:-99999px 0}
+/* a canvas is a backdrop: it is revealed by the drag, never painted gray over the text above it */
+.build canvas.bt-gray{background:none!important}
+.build .bt-bare{background:none!important}
+.build .bt-nolines::before,.build .bt-nolines::after{opacity:0}
+.build .hear-card.bt-bare::before{opacity:0}
+.build :is(.what,.results,.use){transition:background-color .5s}
+.build :is(.hear-card,.band)::before,.build .band::after{transition:opacity .5s}
+/* the cursors do the revealing, so the usual rise-in effects stand down */
+.build :is(.mask .ln,.h1-line)>span{transform:none!important}
+.build .rise{opacity:1!important;translate:none!important;filter:none!important}
+
+/* the drawing layer */
+.bt-layer{position:absolute;left:0;top:0;width:100%;z-index:35;pointer-events:none;overflow:hidden;--sel:#1f8bff;--guide:#f24822}
+.bt-cur{position:absolute;left:0;top:0;will-change:transform}
+.bt-cur svg{position:absolute;left:-2px;top:-2px;width:22px;height:22px;max-width:none;overflow:visible;filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.3))}
+.bt-cur .fill{fill:var(--c);stroke:#fff;stroke-width:1.5;stroke-linejoin:round;paint-order:stroke}
+.bt-cur .line{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;paint-order:stroke}
+.bt-cur .halo{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round}
+.bt-box{position:absolute;left:0;top:0;border:1px solid var(--sel)}
+.bt-box.dup{border-color:var(--guide)}
+.bt-box.ghost{background:rgb(217 217 217/.55)}
+.bt-box i{position:absolute;width:7px;height:7px;background:#fff;border:1px solid var(--sel)}
+.bt-box i:nth-of-type(1){left:-4px;top:-4px}.bt-box i:nth-of-type(2){right:-4px;top:-4px}
+.bt-box i:nth-of-type(3){left:-4px;bottom:-4px}.bt-box i:nth-of-type(4){right:-4px;bottom:-4px}
+.bt-badge{position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;padding:1px 5px;border-radius:3px;background:var(--sel);color:#fff;font:600 10.5px/15px var(--face);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt-gap{position:absolute;left:0;top:0;padding:0 4px;border-radius:2px;background:var(--guide);color:#fff;font:600 10px/14px var(--face);font-variant-numeric:tabular-nums}
+.bt-caret{position:absolute;left:0;top:0;width:1.5px;background:var(--ink)}
+.bt-guide{position:absolute;left:0;top:0;background:var(--guide);transition:opacity .8s}
+.bt-guide.h{width:100%;height:1px}
+.bt-guide.v{height:100%;width:1px}
+.bt-pen{position:absolute;left:0;top:0;width:1px;height:1px;max-width:none;overflow:visible;transition:opacity .8s}
+.bt-pen polyline{fill:none;stroke:var(--sel);stroke-width:1.25}
+.bt-pen circle{fill:#fff;stroke:var(--sel);stroke-width:1.25}
+.bt-rulers{position:fixed;inset:0;z-index:36;pointer-events:none;opacity:0;transition:opacity .3s}
+.bt-rulers.on{opacity:1}
+/* before the build starts: the mark, ringed by the swarm */
+.bt-logo{position:fixed;z-index:36;pointer-events:none;left:50%;top:50%;translate:-50% -50%;width:64px;height:64px;border-radius:14px;background:#d9d9d9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M24 62C34 66 40 40 50 40S62 70 76 38' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E") center/100%;transition:opacity .35s,scale .35s}
+.bt-logo.gone{opacity:0;scale:.9}
+.bt-count{margin-top:18px;font:500 .9375rem/1.5 var(--mono);color:var(--blue)}
+
+@media print{.build :is(.bt-wait,.bt-gray){clip-path:none!important;visibility:visible!important}.bt-layer,.bt-rulers,.bt-logo{display:none}}
+</style>
+<script>
+/* motion on: the page arrives with motion.js. The opening plays once per tab, never with reduced motion. */
+try {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("moving");
+    if (!sessionStorage.getItem("ownvoice.opened") && false) document.documentElement.classList.add("is-opening");
+  }
+  document.documentElement.classList.add("build");
+} catch (e) {}
+</script>
+</head>
+<body>
+<div class="opening" aria-hidden="true">
+  <i class="op-line op-t"></i><i class="op-line op-b"></i><i class="op-line op-l"></i><i class="op-line op-r"></i>
+  <i class="op-dot"></i><i class="op-dot"></i><i class="op-dot"></i><i class="op-dot"></i>
+  <span class="op-mark"><svg viewBox="0 0 100 100"><path d="M24 62C34 66 40 40 50 40S62 70 76 38"/></svg></span>
+  <p class="op-count"><b>000</b> %</p>
+</div>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="nav">
+  <a class="nav-brand" href="#top">OwnVoice</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#what" data-i18n="nav.what">What it is</a>
+    <a href="#results" data-i18n="nav.results">Results</a>
+    <a href="#use" data-i18n="nav.use">Use it</a>
+    <a href="#faq" data-i18n="nav.faq">Questions</a>
+  </nav>
+  <button id="langBtn" class="lang" type="button" aria-label="Switch to Chinese">中文</button>
+  <a class="btn btn-small" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="nav.demo">Live demo</a>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top" aria-labelledby="heroTitle">
+  <div class="hero-copy">
+    <h1 id="heroTitle"><span class="sr" data-i18n="hero.sr">Captions for speech changed by a stroke, Parkinson’s disease, ALS and other conditions</span><span class="h1-art" aria-hidden="true"></span></h1>
+    <div class="hero-side">
+      <p class="rise" data-i18n="hero.lede">A stroke, Parkinson’s disease and many other conditions can slur speech until people and phones stop understanding it. OwnVoice is a speech recognizer trained on that kind of speech. It writes down what was said.</p>
+      <div class="hero-cta rise">
+        <a class="btn btn-ink" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="hero.cta">Try the live demo</a>
+        <a class="btn btn-quiet" href="#hear" data-i18n="hero.more">Listen to an example</a>
+      </div>
+    </div>
+  </div>
+  <div class="band">
+    <span class="band-lab bl-1" data-i18n="apart.1h">Pitch</span>
+    <span class="band-lab bl-2" data-i18n="apart.2h">Resonance</span>
+    <span class="band-lab bl-3" data-i18n="apart.3h">Breath</span>
+    <span class="band-lab bl-4" data-i18n="hero.l4">Tones</span>
+    <div class="tiles" id="tiles">
+      <button class="tile tile-play" id="heroPlay" type="button" data-i18n-aria="hero.play" aria-label="Play a slurred sentence">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path class="i-play" d="M40 32v36l30-18z"/><path class="i-stop" d="M37 37h26v26H37z"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="what" id="what" aria-labelledby="whatTitle">
+  <p class="label"><b>01</b> <span data-i18n="lab.what">What it is</span></p>
+  <p class="what-p mask" id="whatTitle" data-i18n="what.p">OwnVoice is a speech recognizer for Mandarin that illness or surgery has made hard to follow. It was trained on that kind of speech, tested on recordings from 21 patients, and its code is public.</p>
+  <div class="tone" id="tone">
+    <div class="orbit">
+      <div class="ring" id="tones">
+        <button type="button" data-tone="1" style="--a:0"><b lang="zh-TW">媽</b><i>mā</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 14H294"/></svg><span data-i18n="tone.1">mother</span></button>
+        <span class="deco d-1" style="--a:1" aria-hidden="true"></span>
+        <button type="button" data-tone="2" style="--a:2"><b lang="zh-TW">麻</b><i>má</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 54C100 56 190 40 294 12"/></svg><span data-i18n="tone.2">hemp</span></button>
+        <span class="deco d-2" style="--a:3" aria-hidden="true"></span>
+        <button type="button" data-tone="3" style="--a:4"><b lang="zh-TW">馬</b><i>mǎ</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 66C70 92 130 100 170 88S250 50 294 32"/></svg><span data-i18n="tone.3">horse</span></button>
+        <span class="deco d-3" style="--a:5" aria-hidden="true"></span>
+        <button type="button" data-tone="4" style="--a:6"><b lang="zh-TW">罵</b><i>mà</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 10C110 16 200 50 294 92"/></svg><span data-i18n="tone.4">to scold</span></button>
+        <span class="deco d-4" style="--a:7" aria-hidden="true"></span>
+      </div>
+      <span class="hub" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M24 62C34 66 40 40 50 40S62 70 76 38"/></svg></span>
+    </div>
+    <div class="tone-text">
+      <h2 class="mask" data-i18n="tone.h2">Why pitch matters in Mandarin</h2>
+      <p class="rise" data-i18n="tone.p">In Mandarin, one syllable can mean different words depending on its pitch. Many speech conditions flatten pitch, so mā and mà start to sound the same. Press a tile to hear its tone, then flatten all four.</p>
+      <button class="btn btn-ink rise" id="flatBtn" type="button" data-i18n="tone.flat">Flatten the pitch</button>
+    </div>
+  </div>
+</section>
+
+<section class="hear" id="hear" aria-labelledby="hearTitle">
+  <div class="hear-pin">
+    <div class="hear-card">
+      <p class="label label-dark"><b>02</b> <span data-i18n="lab.hear">Listen</span></p>
+      <h2 id="hearTitle" data-i18n="hear.h2">One sentence, four levels of slurring</h2>
+      <div class="levels" role="group" aria-labelledby="levelsLabel">
+        <span class="sr" id="levelsLabel" data-i18n="hear.pick">Pick how hard the speech is to follow</span>
+        <span class="paren" aria-hidden="true">(</span>
+        <button type="button" data-level="0" aria-pressed="true" data-i18n="hear.0">Clear</button>
+        <button type="button" data-level="1" aria-pressed="false" data-i18n="hear.1">Mild</button>
+        <button type="button" data-level="2" aria-pressed="false" data-i18n="hear.2">Moderate</button>
+        <button type="button" data-level="3" aria-pressed="false" data-i18n="hear.3">Severe</button>
+        <span class="paren" aria-hidden="true">)</span>
+      </div>
+      <div class="console">
+        <button id="playBtn" class="play" type="button" aria-label="Play this sentence">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg>
+        </button>
+        <dl class="heard" aria-live="polite">
+          <div><dt data-i18n="hear.said">What was said</dt><dd lang="zh-TW">與地主做良性的溝通</dd></div>
+          <div><dt data-i18n="hear.base">Whisper hears</dt><dd id="baseText" lang="zh-TW"></dd></div>
+          <div><dt data-i18n="hear.ours">OwnVoice hears</dt><dd id="ownText" lang="zh-TW"></dd></div>
+        </dl>
+        <p class="console-note" id="hearNote"></p>
+      </div>
+    </div>
+  </div>
+  <audio id="player" preload="none"></audio>
+</section>
+
+<section class="apart" id="apart" aria-labelledby="apartTitle">
+  <div class="apart-stage">
+    <p class="label"><b>03</b> <span data-i18n="lab.apart">How it learns</span></p>
+    <h2 id="apartTitle" data-i18n="apart.h2">The three parts of speech the simulator changes</h2>
+    <canvas id="apartCanvas" width="1280" height="1024" role="img" data-i18n-aria="apart.alt" aria-label="Three layers of one recorded sentence: an orange pitch ribbon, a blue surface of resonance, and white dots of breath."></canvas>
+    <ol class="apart-list">
+      <li><h3 data-i18n="apart.1h">Pitch</h3><p data-i18n="apart.1p">The melody that separates one Mandarin word from another.</p></li>
+      <li><h3 data-i18n="apart.2h">Resonance</h3><p data-i18n="apart.2p">The shape of the mouth and tongue. When they move less, vowels run together.</p></li>
+      <li><h3 data-i18n="apart.3h">Breath</h3><p data-i18n="apart.3p">Air that escapes without voicing. More of it makes speech hoarse and faint.</p></li>
+    </ol>
+    <p class="apart-note" data-i18n="apart.note">Rendered from the sentence above. To make training data, the simulator alters these three layers. The line in the listening section flattens by the average measured across all the simulated speech, not by this one clip.</p>
+  </div>
+</section>
+
+<section class="results" id="results" aria-labelledby="resTitle">
+  <p class="label"><b>04</b> <span data-i18n="lab.res">Results</span></p>
+  <div class="results-head">
+    <h2 id="resTitle" class="mask" data-i18n="res.h2">Fewer errors for all 21 Mandarin-speaking patients</h2>
+    <p class="rise" data-i18n="res.p">Each column is one of 21 patients. The open dot is how many errors Whisper made per 100 characters. The solid dot is OwnVoice, listening to someone it had never heard.</p>
+  </div>
+  <div class="bigs">
+    <p class="big"><b data-count="75">75</b><span data-i18n="res.big1">errors per 100 characters, Whisper</span></p>
+    <p class="big big-own"><b data-count="16">16</b><span data-i18n="res.big2">errors per 100 characters, OwnVoice</span></p>
+  </div>
+  <figure class="drop" id="drop">
+    <div class="drop-plot" id="dropPlot" role="img" data-i18n-aria="res.alt" aria-label="Errors per 100 characters for 21 patients. Whisper averages 75, OwnVoice averages 16, and every patient improved."></div>
+    <figcaption>
+      <span class="key key-open" data-i18n="res.kBase">Whisper, average 75</span>
+      <span class="key key-solid" data-i18n="res.kOwn">OwnVoice, average 16</span>
+      <span class="readout" id="readout" aria-hidden="true"></span>
+    </figcaption>
+  </figure>
+  <div class="results-notes">
+    <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Syllables heard with the wrong tone fell from 10.1% to 0.6%.</p>
+    <p class="rise" data-i18n="res.n2" data-i18n-html><b>English.</b> Across 8 English-speaking patients, errors per 100 characters fell from 50 to 36, a smaller gain.</p>
+    <p class="rise" data-i18n="res.n3" data-i18n-html><b>Limits.</b> The recordings are short smart-home commands from research collections. The model you can download today is an earlier one, trained only on simulated speech; on these patients it averaged 57 errors. OwnVoice is not a medical device.</p>
+  </div>
+</section>
+
+<section class="use" id="use" aria-labelledby="useTitle">
+  <p class="label"><b>05</b> <span data-i18n="lab.use">Use it</span></p>
+  <h2 id="useTitle" class="mask" data-i18n="use.h2">What is available, and what is not yet</h2>
+
+  <article class="use-item use-demo">
+    <div class="use-text">
+      <p class="use-n">1<small>/3</small></p>
+      <h3 data-i18n="use.1h">Live demo</h3>
+      <p class="status is-live" data-i18n="st.now">Working now</p>
+      <p data-i18n="use.1p">Upload a Mandarin recording and read the transcript. It runs on a free server that sleeps when idle and can take several minutes to wake. The audio is sent to that server, so please don’t upload anything private.</p>
+      <a class="btn btn-ink" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="use.1b">Try the live demo</a>
+    </div>
+    <div class="use-pic"><img src="/img/demo.webp" width="1244" height="663" loading="lazy" data-i18n-alt="use.1a" alt="The live demo page, with steps, a severity slider and a language choice" /></div>
+  </article>
+
+  <article class="use-item use-ext" id="extension">
+    <div class="use-text">
+      <p class="use-n">2<small>/3</small></p>
+      <h3 data-i18n="use.2h">Chrome extension</h3>
+      <p class="status is-live" data-i18n="st.beta">Working, manual install</p>
+      <p data-i18n="use.2p">Shows captions of your microphone in a Chrome side panel. It can also caption a tab, such as a video call, but that mode has not been fully tested. The model runs on your own computer.</p>
+      <a class="btn btn-ink" href="/downloads/ownvoice-extension.zip" download data-i18n="ext.btn">Download the extension</a>
+      <details>
+        <summary data-i18n="ext.install">How to install it</summary>
+        <ol>
+          <li data-i18n="ext.s1" data-i18n-html>Unzip the download. You get a folder called <code>ownvoice-extension</code>.</li>
+          <li data-i18n="ext.s2" data-i18n-html>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+          <li data-i18n="ext.s3" data-i18n-html>Click <b>Load unpacked</b> and choose that folder.</li>
+          <li data-i18n="ext.s4" data-i18n-html>Set up the model from the <a href="https://github.com/andrewshih0407/ownvoice#quickstart" rel="noopener">project’s quickstart</a>, then start it with <code>python backend/app.py</code>.</li>
+          <li data-i18n="ext.s5" data-i18n-html>Click the OwnVoice icon on the tab you want captioned, then press <b>Start captions</b>.</li>
+        </ol>
+      </details>
+    </div>
+    <div class="use-pic"><img src="/img/panel.webp" width="1000" height="1280" loading="lazy" data-i18n-alt="ext.alt" alt="The OwnVoice side panel showing three sample Mandarin captions" /></div>
+  </article>
+
+  <article class="use-item use-app" id="app">
+    <div class="use-text">
+      <p class="use-n">3<small>/3</small></p>
+      <h3 data-i18n="use.3h">Phone app</h3>
+      <p class="status" data-i18n="st.design">Designed, not built yet</p>
+      <p data-i18n="use.3p">Made for talking face to face. Speak, then turn the phone around so the other person can read the last sentence in large type.</p>
+    </div>
+    <div class="use-pic phones">
+      <img src="/img/app-talk.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a1" alt="App design: captions of a conversation" />
+      <img src="/img/app-show.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a2" alt="App design: one sentence in very large type" />
+      <img src="/img/app-privacy.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a3" alt="App design: privacy settings" />
+    </div>
+  </article>
+</section>
+
+<section class="live" id="live" hidden aria-labelledby="liveTitle">
+  <h2 id="liveTitle" data-i18n="live.h2">Try it with your own voice</h2>
+  <p data-i18n="live.sub">Allow the microphone and speak Mandarin. Pause between sentences, and each one appears below.</p>
+  <div class="live-bar">
+    <button class="btn" id="liveBtn" type="button" data-i18n="live.btn">Start captions</button>
+    <div class="live-meter" aria-hidden="true"><div id="liveLevel"></div></div>
+  </div>
+  <div class="live-models" id="liveModels" style="display:none;flex-wrap:wrap;gap:.5rem 1.5rem;margin:1rem 0">
+    <label><span data-i18n="live.model">Model</span> <select id="liveModel"></select></label>
+    <label><span data-i18n="live.compare">Compare with</span> <select id="liveCompare"></select></label>
+  </div>
+  <p class="live-err" id="liveErr" role="alert"></p>
+  <div class="live-out" id="liveOut" aria-live="polite"></div>
+  <p data-i18n="live.note">Your voice is sent to the model, turned into text, and discarded.</p>
+</section>
+
+<section class="code" id="code" aria-labelledby="codeTitle">
+  <div>
+    <p class="label"><b>06</b> <span data-i18n="lab.code">Code</span></p>
+    <h2 id="codeTitle" class="mask" data-i18n="code.h2">How the practice speech is made</h2>
+    <p class="rise" data-i18n="code.p">There are few recordings of slurred Mandarin, so the model was first trained on clear speech altered to sound slurred. This function flattens pitch by pulling every voiced moment toward the speaker’s average.</p>
+    <p class="rise" data-i18n="code.p2">The simulator, the training scripts, the tone metric and our results log, failed experiments included, are public.</p>
+    <p class="code-links rise">
+      <a href="https://github.com/andrewshih0407/ownvoice" rel="noopener" data-i18n="code.gh">Source on GitHub</a>
+      <a href="https://huggingface.co/anonymous6623/ownvoice-asr" rel="noopener" data-i18n="code.hf">Model on Hugging Face</a>
+      <a href="/research/#/method" data-i18n="code.method">How we measured it</a>
+    </p>
+  </div>
+  <figure class="rise">
+    <pre tabindex="0" aria-label="src/dysarthria_sim.py"><code><u>def</u> _compress_f0(f0, strength):
+    out = f0.copy()
+    voiced = out &gt; 0
+    <u>if not</u> voiced.any():
+        <u>return</u> out
+    mean = out[voiced].mean()
+<mark>    out[voiced] = mean + (out[voiced] - mean) * (1.0 - strength)</mark>
+    <u>return</u> out</code></pre>
+    <figcaption>src/dysarthria_sim.py</figcaption>
+  </figure>
+</section>
+
+<section class="awards" id="awards" aria-labelledby="awTitle">
+  <h2 id="awTitle" data-i18n="aw.h2">Awards</h2>
+  <ul>
+    <li class="rise"><h3 data-i18n="aw.1h">Global Finalist</h3><p data-i18n="aw.1p">World Artificial Intelligence Competition for Youth (WAICY), AI Showcase track</p><span>2026</span></li>
+    <li class="rise"><h3 data-i18n="aw.2h">Team of Excellence</h3><p data-i18n="aw.2p">Presidential Hackathon, Taiwan, International Track</p><span>2026</span></li>
+  </ul>
+</section>
+
+<section class="faq" id="faq" aria-labelledby="faqTitle">
+  <div>
+    <p class="label"><b>07</b> <span data-i18n="lab.faq">Questions</span></p>
+    <h2 id="faqTitle" class="mask" data-i18n="faq.h2">Questions people ask</h2>
+  </div>
+  <div class="faq-list">
+    <details class="rise"><summary data-i18n="faq.q1">Does my voice leave my computer?</summary><p data-i18n="faq.a1">Not if you run the model yourself. The Chrome extension and the local model keep the audio on your computer, and there is no account. The online demo is the one exception, because it uses a shared server.</p></details>
+    <details class="rise"><summary data-i18n="faq.q2">Is OwnVoice a medical device?</summary><p data-i18n="faq.a2">No. It is a research project. Use it to help a conversation along, not for diagnosis or treatment.</p></details>
+    <details class="rise"><summary data-i18n="faq.q3">Does it work in English?</summary><p data-i18n="faq.a3">Partly. Across 8 English-speaking patients, errors per 100 characters fell from 50 to 36, a smaller gain than in Mandarin.</p></details>
+    <details class="rise"><summary data-i18n="faq.q4">What did the tests cover?</summary><p data-i18n="faq.a4">Short smart-home commands from research recordings of 21 Mandarin-speaking patients. Each person was tested by a model that had never heard them. The model you can download today is an earlier one; on these patients it averaged 57 errors per 100 characters.</p></details>
+    <details class="rise"><summary data-i18n="faq.q5">Does it cost anything?</summary><p data-i18n="faq.a5">No. It is free for noncommercial use under the PolyForm Noncommercial License.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot" id="start">
+  <div class="foot-card">
+    <div>
+      <h2 class="mask" data-i18n="foot.h2">Running it privately</h2>
+      <p data-i18n="foot.p">Run the model on your own computer and the audio never leaves it. There is no account. The online demo is the one exception, because it uses a shared server.</p>
+    </div>
+    <div class="foot-cta">
+      <a class="btn btn-ink" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="hero.cta">Try the live demo</a>
+      <a class="btn btn-quiet" href="https://github.com/andrewshih0407/ownvoice" rel="noopener" data-i18n="code.gh">Source on GitHub</a>
+    </div>
+  </div>
+  <p class="foot-mark" aria-hidden="true">OwnVoice</p>
+  <div class="foot-field">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <p data-i18n="foot.field">Each square holds one of two tones. Click to send a wave through them.</p>
+  </div>
+  <p class="foot-legal"><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><span data-i18n="foot.med">A research project, not a medical device</span></p>
+</footer>
+
+<script>
+/**
+ * English / Traditional Chinese for the product site.
+ *
+ * The page ships with the English copy inline so it reads correctly before any
+ * script runs. Every translatable node carries data-i18n="<key>", and apply()
+ * rewrites them from the table below. Keys whose copy needs markup (code spans,
+ * bold, a line break) are marked data-i18n-html and set with innerHTML; those
+ * strings are static content from this file, never anything a visitor supplies.
+ *
+ * The choice is remembered in localStorage so a Chinese reader does not have to
+ * switch on every visit. Nothing here is sent anywhere.
+ */
+
+const LANGS = ["en", "zh"];
+const LKEY = "ownvoice.lang";
+
+const STR = {
+  en: {
+    "skip": "Skip to content",
+    "nav.tone": "Why pitch matters",
+    "nav.results": "Results",
+    "nav.use": "Use it",
+    "nav.code": "Code",
+    "nav.demo": "Live demo",
+    "hero.lede": "A stroke, Parkinson’s disease and many other conditions can slur speech until people and phones stop understanding it. OwnVoice is a speech recognizer trained on that kind of speech. It writes down what was said.",
+    "hero.cta": "Try the live demo",
+    "hero.more": "Listen to an example",
+    "hear.h2": "One sentence, four levels of slurring",
+    "hear.0": "Clear",
+    "hear.1": "Mild",
+    "hear.2": "Moderate",
+    "hear.3": "Severe",
+    "hear.said": "What was said",
+    "hear.base": "Whisper hears",
+    "hear.ours": "OwnVoice hears",
+    "tone.h2": "Why pitch matters in Mandarin",
+    "tone.p": "In Mandarin, one syllable can mean different words depending on its pitch. Many speech conditions flatten pitch, so mā and mà start to sound the same. Press a tile to hear its tone, then flatten all four.",
+    "tone.flat": "Flatten the pitch",
+    "tone.1": "mother",
+    "tone.2": "hemp",
+    "tone.3": "horse",
+    "tone.4": "to scold",
+    "apart.h2": "The three parts of speech the simulator changes",
+    "apart.1h": "Pitch",
+    "apart.1p": "The melody that separates one Mandarin word from another.",
+    "apart.2h": "Resonance",
+    "apart.2p": "The shape of the mouth and tongue. When they move less, vowels run together.",
+    "apart.3h": "Breath",
+    "apart.3p": "Air that escapes without voicing. More of it makes speech hoarse and faint.",
+    "apart.note": "Rendered from the sentence above. To make training data, the simulator alters these three layers. The line in the listening section flattens by the average measured across all the simulated speech, not by this one clip.",
+    "res.h2": "Fewer errors for all 21 Mandarin-speaking patients",
+    "res.p": "Each column is one of 21 patients. The open dot is how many errors Whisper made per 100 characters. The solid dot is OwnVoice, listening to someone it had never heard.",
+    "res.kBase": "Whisper, average 75",
+    "res.kOwn": "OwnVoice, average 16",
+    "res.n1": "<b>Tones.</b> Syllables heard with the wrong tone fell from 10.1% to 0.6%.",
+    "res.n2": "<b>English.</b> Across 8 English-speaking patients, errors per 100 characters fell from 50 to 36, a smaller gain.",
+    "res.n3": "<b>Limits.</b> The recordings are short smart-home commands from research collections. The model you can download today is an earlier one, trained only on simulated speech; on these patients it averaged 57 errors. OwnVoice is not a medical device.",
+    "use.h2": "What is available, and what is not yet",
+    "st.now": "Working now",
+    "use.1h": "Live demo",
+    "use.1p": "Upload a Mandarin recording and read the transcript. It runs on a free server that sleeps when idle and can take several minutes to wake. The audio is sent to that server, so please don’t upload anything private.",
+    "use.1b": "Try the live demo",
+    "st.beta": "Working, manual install",
+    "use.2h": "Chrome extension",
+    "use.2p": "Shows captions of your microphone in a Chrome side panel. It can also caption a tab, such as a video call, but that mode has not been fully tested. The model runs on your own computer.",
+    "ext.btn": "Download the extension",
+    "ext.install": "How to install it",
+    "ext.s1": "Unzip the download. You get a folder called <code>ownvoice-extension</code>.",
+    "ext.s2": "Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.",
+    "ext.s3": "Click <b>Load unpacked</b> and choose that folder.",
+    "ext.s4": "Set up the model from the <a href=\"https://github.com/andrewshih0407/ownvoice#quickstart\" rel=\"noopener\">project’s quickstart</a>, then start it with <code>python backend/app.py</code>.",
+    "ext.s5": "Click the OwnVoice icon on the tab you want captioned, then press <b>Start captions</b>.",
+    "st.design": "Designed, not built yet",
+    "use.3h": "Phone app",
+    "use.3p": "Made for talking face to face. Speak, then turn the phone around so the other person can read the last sentence in large type.",
+    "live.h2": "Try it with your own voice",
+    "live.sub": "Allow the microphone and speak Mandarin. Pause between sentences, and each one appears below.",
+    "live.btn": "Start captions",
+    "live.note": "Your voice is sent to the model, turned into text, and discarded.",
+    "code.h2": "How the practice speech is made",
+    "code.p": "There are few recordings of slurred Mandarin, so the model was first trained on clear speech altered to sound slurred. This function flattens pitch by pulling every voiced moment toward the speaker’s average.",
+    "code.p2": "The simulator, the training scripts, the tone metric and our results log, failed experiments included, are public.",
+    "code.gh": "Source on GitHub",
+    "code.hf": "Model on Hugging Face",
+    "code.method": "How we measured it",
+    "aw.h2": "Awards",
+    "aw.1h": "Global Finalist",
+    "aw.1p": "World Artificial Intelligence Competition for Youth (WAICY), AI Showcase track",
+    "aw.2h": "Team of Excellence",
+    "aw.2p": "Presidential Hackathon, Taiwan, International Track",
+    "foot.h2": "Running it privately",
+    "foot.p": "Run the model on your own computer and the audio never leaves it. There is no account. The online demo is the one exception, because it uses a shared server.",
+    "foot.lic": "Free for noncommercial use under the PolyForm Noncommercial License",
+    "foot.med": "A research project, not a medical device",
+    "foot.field": "Each square holds one of two tones. Click to send a wave through them.",
+    "hear.fix": "Let OwnVoice listen",
+    "hud.off": "Speech: slurred. OwnVoice is off",
+    "hud.on": "Speech: captioned. OwnVoice is on",
+    "build.count": "{n} agents built this page while you scrolled.",
+    "nav.what": "What it is",
+    "nav.faq": "Questions",
+    "hero.h1t": "Captions for speech|changed by {w}",
+    "hero.words": "a stroke|Parkinson’s disease|ALS|cerebral palsy|throat surgery|a brain injury",
+    "hero.sr": "Captions for speech changed by a stroke, Parkinson’s disease, ALS and other conditions",
+    "hero.play": "Play a slurred sentence",
+    "hero.l4": "Tones",
+    "lab.what": "What it is",
+    "lab.hear": "Listen",
+    "lab.apart": "How it learns",
+    "lab.res": "Results",
+    "lab.use": "Use it",
+    "lab.code": "Code",
+    "lab.faq": "Questions",
+    "what.p": "OwnVoice is a speech recognizer for Mandarin that illness or surgery has made hard to follow. It was trained on that kind of speech, tested on recordings from 21 patients, and its code is public.",
+    "hear.pick": "Pick how hard the speech is to follow",
+    "res.big1": "errors per 100 characters, Whisper",
+    "res.big2": "errors per 100 characters, OwnVoice",
+    "faq.h2": "Questions people ask",
+    "faq.q1": "Does my voice leave my computer?",
+    "faq.a1": "Not if you run the model yourself. The Chrome extension and the local model keep the audio on your computer, and there is no account. The online demo is the one exception, because it uses a shared server.",
+    "faq.q2": "Is OwnVoice a medical device?",
+    "faq.a2": "No. It is a research project. Use it to help a conversation along, not for diagnosis or treatment.",
+    "faq.q3": "Does it work in English?",
+    "faq.a3": "Partly. Across 8 English-speaking patients, errors per 100 characters fell from 50 to 36, a smaller gain than in Mandarin.",
+    "faq.q4": "What did the tests cover?",
+    "faq.a4": "Short smart-home commands from research recordings of 21 Mandarin-speaking patients. Each person was tested by a model that had never heard them. The model you can download today is an earlier one; on these patients it averaged 57 errors per 100 characters.",
+    "faq.q5": "Does it cost anything?",
+    "faq.a5": "No. It is free for noncommercial use under the PolyForm Noncommercial License.",
+    "apart.alt": "Three layers of one recorded sentence: an orange pitch ribbon, a blue surface of resonance, and white dots of breath.",
+    "res.alt": "Errors per 100 characters for 21 patients. Whisper averages 75, OwnVoice averages 16, and every patient improved.",
+    "use.1a": "The live demo page, with steps, a severity slider and a language choice",
+    "ext.alt": "The OwnVoice side panel showing three sample Mandarin captions",
+    "app.a1": "App design: captions of a conversation",
+    "app.a2": "App design: one sentence in very large type",
+    "app.a3": "App design: privacy settings",
+    "doc.title": "OwnVoice: captions for speech that is hard to understand",
+    "doc.desc": "OwnVoice turns unclear Mandarin speech into captions people can read. Free, with public source code, and tested on recordings from 29 patients.",
+    "lang.other": "中文",
+    "lang.label": "Switch to Chinese",
+    "tone.back": "Bring the pitch back",
+    "hear.play": "Play this sentence",
+    "hear.stop": "Stop",
+    "hear.err": "The clip could not be played. Check your connection and try again.",
+    "hear.note0": "“To communicate constructively with the landowner.” Both systems get one character wrong even when the speech is clear.",
+    "hear.note1": "A real voice, with the slurring simulated on a computer. Both systems still miss only one character.",
+    "hear.note2": "The words are longer and the pitch is flatter. Each system misses one character, though not the same one.",
+    "hear.note3": "Whisper loses “communicate”: 構同 is not a word. OwnVoice keeps it, and still gets one character wrong.",
+    "res.read": "This person: {a} errors with Whisper, {b} with OwnVoice",
+    "live.stop": "Stop",
+    "live.listening": "Listening…",
+    "live.nothing": "(nothing heard)",
+    "live.unreachable": "Could not reach the model. Check that it is still running.",
+    "live.micDenied": "The microphone is blocked. Allow it in your browser’s address bar, then press Start captions again.",
+    "live.model": "Model",
+    "live.compare": "Compare with",
+    "live.none": "Nothing",
+    "live.adapter": "Personal adapter:",
+    "model.tuned": "OwnVoice (trained on real patient speech)",
+    "model.base": "Stock Whisper small (not fine-tuned)",
+    "model.sim_zh": "OwnVoice v1 (simulated speech only)",
+    "model.sim_en": "OwnVoice English v1",
+    "model.turbo": "Stock Whisper large-v3-turbo (not fine-tuned)",
+    "model.fast": "Stock Whisper base (fast, not fine-tuned)",
+  },
+
+  zh: {
+    "skip": "跳到主要內容",
+    "nav.tone": "為什麼聲調重要",
+    "nav.results": "測試結果",
+    "nav.use": "開始使用",
+    "nav.code": "程式碼",
+    "nav.demo": "線上示範",
+    "hero.lede": "中風、帕金森氏症和許多其他疾病，會讓說話變得含糊，旁人和手機都聽不懂。OwnVoice 是一套用這類語音訓練的語音辨識，會把說了什麼寫下來。",
+    "hero.cta": "試用線上示範",
+    "hero.more": "聽一個例子",
+    "hear.h2": "同一句話，四種含糊程度",
+    "hear.0": "清楚",
+    "hear.1": "輕度",
+    "hear.2": "中度",
+    "hear.3": "重度",
+    "hear.said": "原本說的",
+    "hear.base": "Whisper 聽到",
+    "hear.ours": "OwnVoice 聽到",
+    "tone.h2": "為什麼音高對中文很重要",
+    "tone.p": "中文裡，同一個音節的音高不同，意思就不同。許多影響說話的疾病會讓音高變平，「媽」和「罵」聽起來就一樣了。按一塊聽它的聲調，再把四個都壓平。",
+    "tone.flat": "把音高壓平",
+    "tone.1": "媽媽",
+    "tone.2": "麻布",
+    "tone.3": "馬匹",
+    "tone.4": "責罵",
+    "apart.h2": "模擬器會改變的三個部分",
+    "apart.1h": "音高",
+    "apart.1p": "分辨不同中文字的旋律。",
+    "apart.2h": "共鳴",
+    "apart.2p": "嘴型和舌頭的位置。動作變小時，母音會糊在一起。",
+    "apart.3h": "氣息",
+    "apart.3p": "沒有振動聲帶就漏出的空氣。愈多，聲音愈沙啞微弱。",
+    "apart.note": "這是由上面那句話算出來的。為了產生訓練資料，模擬器會改變這三層。聆聽區的那條線，是依全部模擬語音量到的平均值變平，不是只依這一段錄音。",
+    "res.h2": "21 位說中文的病人，錯誤全都減少",
+    "res.p": "每一欄是 21 位病人中的一位。空心圓是 Whisper 每 100 個字的錯誤數，實心圓是 OwnVoice，而它從未聽過這個人的聲音。",
+    "res.kBase": "Whisper，平均 75",
+    "res.kOwn": "OwnVoice，平均 16",
+    "res.n1": "<b>聲調。</b>音節聽對、聲調聽錯的比例，從 10.1% 降到 0.6%。",
+    "res.n2": "<b>英文。</b>8 位說英文的病人，每 100 個字元的錯誤從 50 個降到 36 個，進步較小。",
+    "res.n3": "<b>限制。</b>這些錄音是研究資料庫裡簡短的智慧家電指令。目前可以下載的是較早的模型，只用模擬語音訓練，在這些病人身上平均有 57 個錯誤。OwnVoice 不是醫療器材。",
+    "use.h2": "哪些已經能用，哪些還沒有",
+    "st.now": "可以使用",
+    "use.1h": "線上示範",
+    "use.1p": "上傳一段中文錄音，閱讀辨識結果。它在免費伺服器上執行，閒置時會休眠，喚醒可能需要幾分鐘。錄音會傳到那台伺服器，請不要上傳私人內容。",
+    "use.1b": "試用線上示範",
+    "st.beta": "可以使用，需手動安裝",
+    "use.2h": "Chrome 擴充功能",
+    "use.2p": "在 Chrome 側邊欄顯示麥克風的字幕。它也能替分頁加字幕，例如視訊通話，但這個模式還沒有完整測試。模型在你自己的電腦上執行。",
+    "ext.btn": "下載擴充功能",
+    "ext.install": "安裝方式",
+    "ext.s1": "解壓縮下載的檔案，會得到 <code>ownvoice-extension</code> 資料夾。",
+    "ext.s2": "開啟 <code>chrome://extensions</code>，打開<b>開發人員模式</b>。",
+    "ext.s3": "點<b>載入未封裝項目</b>，選擇那個資料夾。",
+    "ext.s4": "依照<a href=\"https://github.com/andrewshih0407/ownvoice#quickstart\" rel=\"noopener\">專案的快速入門</a>安裝模型，再用 <code>python backend/app.py</code> 啟動。",
+    "ext.s5": "在想加字幕的分頁上點 OwnVoice 圖示，再按開始字幕。",
+    "st.design": "已完成設計，尚未開發",
+    "use.3h": "手機 App",
+    "use.3p": "為面對面說話設計。說完後把手機轉過去，對方就能用大字讀到最後一句話。",
+    "live.h2": "用你自己的聲音試試",
+    "live.sub": "允許使用麥克風，然後說中文。每句之間停一下，文字就會出現在下面。",
+    "live.btn": "開始字幕",
+    "live.note": "你的聲音會傳到模型、轉成文字，然後丟棄。",
+    "code.h2": "練習語音是怎麼做出來的",
+    "code.p": "含糊中文的錄音很少，所以模型先用「改成含糊的清楚語音」來訓練。這個函式把每個有聲的瞬間拉向說話者的平均音高，讓音高變平。",
+    "code.p2": "模擬器、訓練程式、聲調指標和結果紀錄都是公開的，失敗的實驗也在內。",
+    "code.gh": "GitHub 上的原始碼",
+    "code.hf": "Hugging Face 上的模型",
+    "code.method": "我們如何測量",
+    "aw.h2": "獲獎紀錄",
+    "aw.1h": "全球決賽入圍",
+    "aw.1p": "世界青少年人工智慧競賽（WAICY），AI Showcase 組",
+    "aw.2h": "卓越團隊",
+    "aw.2p": "臺灣總統盃黑客松，國際組",
+    "foot.h2": "在自己的電腦上執行",
+    "foot.p": "在自己的電腦上執行模型，錄音就不會離開電腦，也不需要帳號。唯一的例外是線上示範，因為它使用共用伺服器。",
+    "foot.lic": "依 PolyForm Noncommercial 授權，非商業用途免費",
+    "foot.med": "這是研究專案，不是醫療器材",
+    "foot.field": "每一格只有兩種聲調之一。點一下，讓波紋穿過它們。",
+    "hear.fix": "讓 OwnVoice 來聽",
+    "hud.off": "語音：含糊。OwnVoice 未開啟",
+    "hud.on": "語音：已轉成字幕。OwnVoice 已開啟",
+    "build.count": "這一頁是 {n} 個代理在你捲動時一起搭出來的。",
+    "nav.what": "這是什麼",
+    "nav.faq": "常見問題",
+    "hero.h1t": "為受{w}影響的|說話產生字幕",
+    "hero.words": "中風|帕金森氏症|漸凍症|腦性麻痺|喉部手術|腦傷",
+    "hero.sr": "為受中風、帕金森氏症、漸凍症等疾病影響的說話產生字幕",
+    "hero.play": "播放一句含糊的句子",
+    "hero.l4": "聲調",
+    "lab.what": "這是什麼",
+    "lab.hear": "聽聽看",
+    "lab.apart": "怎麼學會的",
+    "lab.res": "測試結果",
+    "lab.use": "開始使用",
+    "lab.code": "程式碼",
+    "lab.faq": "常見問題",
+    "what.p": "OwnVoice 是一個語音辨識模型，專門辨識因疾病或手術而變得難以聽懂的中文。它用這類語音訓練，在 21 位病人的錄音上測試過，程式碼全部公開。",
+    "hear.pick": "選擇語音難懂的程度",
+    "res.big1": "Whisper 每 100 字的錯誤",
+    "res.big2": "OwnVoice 每 100 字的錯誤",
+    "faq.h2": "大家常問的問題",
+    "faq.q1": "我的聲音會離開我的電腦嗎？",
+    "faq.a1": "自己執行模型就不會。Chrome 擴充功能和本機模型都把錄音留在你的電腦上，也不需要帳號。唯一的例外是線上示範，因為它使用共用伺服器。",
+    "faq.q2": "OwnVoice 是醫療器材嗎？",
+    "faq.a2": "不是。這是研究專案，用來幫助對話進行，不能用於診斷或治療。",
+    "faq.q3": "英文也能用嗎？",
+    "faq.a3": "部分可以。8 位說英文的病人，每 100 個字元的錯誤從 50 個降到 36 個，進步比中文小。",
+    "faq.q4": "測試涵蓋了什麼？",
+    "faq.a4": "研究錄音中 21 位說中文的病人所說的簡短智慧家電指令。每個人都由從沒聽過他聲音的模型測試。目前可以下載的是較早的模型，在這些病人身上平均每 100 字有 57 個錯誤。",
+    "faq.q5": "要付費嗎？",
+    "faq.a5": "不用。依 PolyForm Noncommercial 授權，非商業用途免費。",
+    "apart.alt": "同一句錄音的三個層次：橘色的音高緞帶、藍色的共鳴曲面，以及白色的氣息圓點。",
+    "res.alt": "21 位病人每 100 字的錯誤數。Whisper 平均 75，OwnVoice 平均 16，每一位都有改善。",
+    "use.1a": "線上示範頁面，有步驟說明、嚴重程度滑桿和語言選項",
+    "ext.alt": "OwnVoice 側邊面板，顯示三句範例中文字幕",
+    "app.a1": "App 設計：對話字幕",
+    "app.a2": "App 設計：用大字顯示一句話",
+    "app.a3": "App 設計：隱私設定",
+    "doc.title": "OwnVoice：把難以聽懂的話變成字幕",
+    "doc.desc": "OwnVoice 把不清楚的中文語音變成看得懂的字幕。免費、公開原始碼，並以 29 位病人的錄音測試過。",
+    "lang.other": "English",
+    "lang.label": "切換為英文",
+    "tone.back": "恢復音高",
+    "hear.play": "播放這句話",
+    "hear.stop": "停止",
+    "hear.err": "無法播放這段錄音。請檢查網路後再試一次。",
+    "hear.note0": "即使說得很清楚，兩個系統也都錯了一個字。",
+    "hear.note1": "這是真人的聲音，口齒不清的部分由電腦模擬。兩個系統仍然只錯一個字。",
+    "hear.note2": "字音拉長，音高也變平了。兩個系統各錯一個字，但錯的字不同。",
+    "hear.note3": "Whisper 失去了「溝通」，寫成不存在的詞「構同」。OwnVoice 保住了它，但仍有一個字是錯的。",
+    "res.read": "這位病人：Whisper 有 {a} 個錯誤，OwnVoice 有 {b} 個",
+    "live.stop": "停止",
+    "live.listening": "聆聽中…",
+    "live.nothing": "（沒有聽到內容）",
+    "live.unreachable": "無法連上模型。請確認它仍在執行。",
+    "live.micDenied": "麥克風被封鎖了。請在瀏覽器網址列允許使用，再按一次開始字幕。",
+    "live.model": "模型",
+    "live.compare": "比較對象",
+    "live.none": "不比較",
+    "live.adapter": "個人化轉接器：",
+    "model.tuned": "OwnVoice（以真實患者語音訓練）",
+    "model.base": "原版 Whisper small（未微調）",
+    "model.sim_zh": "OwnVoice 第一版（只用模擬語音訓練）",
+    "model.sim_en": "OwnVoice 英文第一版",
+    "model.turbo": "原版 Whisper large-v3-turbo（未微調）",
+    "model.fast": "原版 Whisper base（快速，未微調）",
+  },
+};
+
+function pick() {
+  const q = new URLSearchParams(location.search).get("lang");
+  if (LANGS.includes(q)) return q;
+  try {
+    const v = localStorage.getItem(LKEY);
+    if (LANGS.includes(v)) return v;
+  } catch (e) {}
+  return (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+
+let lang = pick();
+
+/* live.js builds caption lines at runtime and reads its strings through this. */
+window.T = (key) => (STR[lang] && STR[lang][key]) || STR.en[key] || key;
+
+function apply() {
+  const tbl = STR[lang];
+  document.documentElement.lang = lang === "zh" ? "zh-TW" : "en";
+  document.title = tbl["doc.title"];
+  const meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.setAttribute("content", tbl["doc.desc"]);
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const v = tbl[el.dataset.i18n];
+    if (v === undefined) return;
+    if (el.hasAttribute("data-i18n-html")) el.innerHTML = v;
+    else el.textContent = v;
+  });
+
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", tbl[el.dataset.i18nAria]));
+  document.querySelectorAll("[data-i18n-alt]").forEach((el) => el.setAttribute("alt", tbl[el.dataset.i18nAlt]));
+
+  const btn = document.getElementById("langBtn");
+  if (btn) {
+    btn.textContent = tbl["lang.other"];
+    btn.setAttribute("aria-label", tbl["lang.label"]);
+  }
+}
+
+/* live.js swaps the record button's key between live.btn and live.stop, then
+   asks for a re-render rather than writing the label itself. */
+window.applyI18n = apply;
+
+function setLang(next) {
+  lang = next;
+  try { localStorage.setItem(LKEY, next); } catch (e) {}
+  apply();
+  window.dispatchEvent(new Event("ownvoice:lang"));
+}
+
+apply();
+document.getElementById("langBtn")
+  .addEventListener("click", () => setLang(lang === "en" ? "zh" : "en"));
+</script>
+<script>
+/* Homepage behaviour: listening levels, tone tiles, exploded view, results plot, card deck.
+   Everything here is static. The transcripts are recorded output of Whisper small
+   and OwnVoice (runs/asr_v1) on these four clips; nothing is computed live. */
+(() => {
+const $ = (id) => document.getElementById(id);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const small = innerWidth < 760;
+const saveData = navigator.connection?.saveData;
+
+/* A pre-rendered image sequence drawn to one canvas; it paints only on change. */
+function sequence(canvas, dir, count) {
+  const ctx = canvas.getContext("2d");
+  // shortcut: sized once at load, so a phone holds small frames; a window enlarged later looks softer until reload.
+  const width = Math.min(canvas.width, small ? 900 : Math.ceil(canvas.clientWidth * devicePixelRatio) || canvas.width);
+  canvas.height = Math.round(canvas.height * width / canvas.width);
+  canvas.width = width;
+  const frames = [];
+  let want = -1, shown = -1;
+  const show = (i) => {
+    want = i;
+    // Until a frame has loaded, use the nearest one that has.
+    let best = -1;
+    for (let k = 0; k < count; k++) if (frames[k] && (best < 0 || Math.abs(k - i) < Math.abs(best - i))) best = k;
+    if (best < 0 || best === shown) return;
+    shown = best;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(frames[best], 0, 0, canvas.width, canvas.height);
+  };
+  const load = async (order) => {
+    const one = async (k) => {
+      try {
+        // Decoded here, off the main thread, so drawing a frame later is only a copy.
+        const res = await fetch(`${dir}/${String(k).padStart(2, "0")}.webp`);
+        frames[k] = await createImageBitmap(await res.blob(), { resizeWidth: width, resizeQuality: "high" });
+      } catch (e) { return; }   // a missing frame falls back to its neighbour
+      if (want >= 0) show(want);
+    };
+    const queue = [...order];
+    await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await one(queue.shift()); }));
+  };
+  return { show, load };
+}
+
+/* --------------------------------------- listening: four levels of slurring */
+const REF = "與地主做良性的溝通";
+const CLIPS = [
+  { src: "/samples/sample-clean.wav",       base: "與地主做人性的溝通", own: "與地主做人性的溝通" },
+  { src: "/samples/sample-zh-mild.wav",     base: "與地主做人性的溝通", own: "與地主做人性的溝通" },
+  { src: "/samples/sample-zh-moderate.wav", base: "與地主作良性的溝通", own: "與地主做人性的溝通" },
+  { src: "/samples/sample-zh-severe.wav",   base: "與地主做人心的構同", own: "與地主做人性的溝通" },
+];
+const player = $("player"), playBtn = $("playBtn"), heroPlay = $("heroPlay");
+const levelBtns = [...document.querySelectorAll(".levels button")];
+let level = 0, fromHero = false;   // fromHero: the hero's play tile started this clip
+
+// Every transcript here has the reference's length, so characters compare by position.
+function mark(el, text) {
+  el.replaceChildren(...[...text].map((c, i) => {
+    if (c === REF[i]) return document.createTextNode(c);
+    const em = document.createElement("em");
+    em.textContent = c;
+    return em;
+  }));
+}
+function labelPlay() {
+  const on = !player.paused;
+  playBtn.classList.toggle("is-on", on && !fromHero);
+  playBtn.setAttribute("aria-label", T(on && !fromHero ? "hear.stop" : "hear.play"));
+  heroPlay?.classList.toggle("is-on", on && fromHero);
+  heroPlay?.setAttribute("aria-label", T(on && fromHero ? "hear.stop" : "hero.play"));
+}
+function describe() {
+  mark($("baseText"), CLIPS[level].base);
+  mark($("ownText"), CLIPS[level].own);
+  $("hearNote").textContent = T("hear.note" + level);
+  levelBtns.forEach((b, k) => b.setAttribute("aria-pressed", k === level));
+  labelPlay();
+}
+function play(i, hero) {
+  fromHero = hero;
+  player.src = CLIPS[i].src;
+  player.play().catch((e) => {
+    // Changing level mid-play aborts the old request; only real failures are shown.
+    if (e.name !== "AbortError") $("hearNote").textContent = T("hear.err");
+  });
+}
+levelBtns.forEach((b, k) => b.addEventListener("click", () => {
+  const wasPlaying = !player.paused && !fromHero;
+  level = k;
+  describe();
+  if (wasPlaying) play(level, false);
+}));
+playBtn.addEventListener("click", () => (player.paused || fromHero ? play(level, false) : player.pause()));
+// the hero's centre tile plays the severe clip
+heroPlay?.addEventListener("click", () => (player.paused || !fromHero ? play(3, true) : player.pause()));
+for (const ev of ["play", "pause", "ended"]) player.addEventListener(ev, labelPlay);
+describe();
+addEventListener("ownvoice:lang", describe);
+
+/* -------------------------------------------------------------- tone rows */
+// Start, middle and end pitch of each tone on the usual five-level scale.
+const TONES = { 1: [5, 5, 5], 2: [3, 3.4, 5], 3: [2, 1, 4], 4: [5, 3.4, 1] };
+let audio = null, voice = null, flat = false;
+function hum(tone) {
+  audio ||= new AudioContext();
+  audio.resume();
+  if (voice) voice.stop();
+  const osc = audio.createOscillator(), low = audio.createBiquadFilter(), gain = audio.createGain();
+  const now = audio.currentTime + 0.02, dur = 0.7;
+  const [a, b, c] = flat ? [3, 3, 3] : TONES[tone];
+  const curve = Float32Array.from({ length: 40 }, (_, i) => {
+    const t = i / 39, level = (1 - t) ** 2 * a + 2 * t * (1 - t) * (2 * b - (a + c) / 2) + t * t * c;
+    return 120 * 2 ** ((level - 1) * 3 / 12);
+  });
+  osc.type = "sawtooth";
+  low.type = "lowpass"; low.frequency.value = 850;
+  osc.frequency.setValueCurveAtTime(curve, now, dur);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.16, now + 0.06);
+  gain.gain.setValueAtTime(0.16, now + dur - 0.15);
+  gain.gain.linearRampToValueAtTime(0, now + dur);
+  osc.connect(low).connect(gain).connect(audio.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+  voice = osc;
+  return dur * 1000;
+}
+$("tones").addEventListener("click", (e) => {
+  const row = e.target.closest("button");
+  if (!row) return;
+  const ms = hum(row.dataset.tone);
+  row.classList.add("is-on");
+  setTimeout(() => row.classList.remove("is-on"), ms);
+});
+$("flatBtn").addEventListener("click", () => {
+  flat = !flat;
+  $("tones").classList.toggle("is-flat", flat);
+  $("flatBtn").dataset.i18n = flat ? "tone.back" : "tone.flat";
+  applyI18n();
+});
+
+/* ---------------------------------------------- exploded view, by scrolling */
+const APART_FRAMES = 32;
+const apart = $("apart"), layers = sequence($("apartCanvas"), "/img/apart", APART_FRAMES);
+const labels = [...document.querySelectorAll(".apart-list li")];
+const clamp = (x) => Math.min(1, Math.max(0, x));
+function scrub() {
+  const box = apart.getBoundingClientRect(), run = box.height - innerHeight;
+  const p = still || run <= 0 ? 1 : clamp(-box.top / run);
+  layers.show(Math.round(clamp((p - 0.08) / 0.62) * (APART_FRAMES - 1)));
+  labels.forEach((li, i) => li.style.setProperty("--o", still ? 1 : clamp((p - 0.34 - i * 0.12) / 0.12)));
+}
+new IntersectionObserver(([e], io) => {
+  if (!e.isIntersecting) return;
+  io.disconnect();
+  scrub();
+  const last = APART_FRAMES - 1, all = Array.from({ length: APART_FRAMES }, (_, k) => k);
+  if (still) return layers.load([last]);
+  const coarse = (k) => k % 4 === 0 || k === last;
+  layers.load(all.filter(coarse)).then(() => saveData || layers.load(all.filter((k) => !coarse(k))));
+}, { rootMargin: "700px" }).observe(apart);
+
+/* ------------------------------- the use cards shrink as the next one covers them */
+const cards = [...document.querySelectorAll(".use-item")];
+function stack() {
+  if (still || small) return;
+  cards.forEach((c, i) => {
+    const next = cards[i + 1];
+    if (!next) return;
+    const cover = clamp(1 - (next.getBoundingClientRect().top - c.getBoundingClientRect().top) / c.offsetHeight);
+    c.style.setProperty("--shrink", (1 - cover * 0.06).toFixed(4));
+  });
+}
+
+/* ------------------------------------------------- one listener for scroll */
+const nav = document.querySelector(".nav");
+let ticking = false;
+function onScroll() {
+  ticking = false;
+  nav.classList.toggle("is-solid", scrollY > 40);   // draws in to a floating pill; it no longer hides
+  scrub();
+  stack();
+}
+for (const ev of ["scroll", "resize"]) addEventListener(ev, () => {
+  if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+}, { passive: true });
+onScroll();
+
+/* --------------------------------------------------------- patient results */
+// Character error rate per patient, [Whisper small, OwnVoice], 4-fold cross-validation with
+// no patient or test sentence shared between training and test. Sorted, no identifiers.
+const PATIENTS = [[.2,.016],[.202,.008],[.346,.018],[.357,.042],[.393,.038],[.429,.064],[.431,.018],[.44,.033],[.498,.058],[.671,.077],[.808,.092],[.904,.366],[.984,.417],[.999,.188],[1.029,.072],[1.085,.209],[1.092,.313],[1.11,.252],[1.117,.391],[1.207,.339],[1.449,.323]];
+const MAX_CER = 1.5, plot = $("dropPlot"), readout = $("readout");
+for (const v of [50, 100, 150]) {
+  const t = document.createElement("span");
+  t.className = "tick";
+  t.textContent = v;
+  t.style.top = 100 - v / MAX_CER + "%";
+  if (v === 150) t.style.transform = "translateY(4px)";   // keep the top label inside the plot
+  plot.append(t);
+}
+PATIENTS.forEach(([a, b], n) => {
+  const col = document.createElement("div");
+  col.className = "col";
+  col.style.cssText = `--a:${(a / MAX_CER) * 100}%;--b:${(b / MAX_CER) * 100}%;--n:${n}`;
+  col.append(document.createElement("i"), document.createElement("u"), document.createElement("s"));
+  col.addEventListener("pointerenter", () => {
+    readout.textContent = T("res.read").replace("{a}", Math.round(a * 100)).replace("{b}", Math.round(b * 100));
+  });
+  plot.append(col);
+});
+plot.addEventListener("pointerleave", () => { readout.textContent = ""; });
+if (!still) {
+  $("drop").classList.add("is-wait");
+  new IntersectionObserver(([e], io) => {
+    if (e.isIntersecting) { io.disconnect(); $("drop").classList.remove("is-wait"); }
+  }, { threshold: 0.35 }).observe(plot);
+}
+})();
+</script>
+<script>
+/**
+ * Live captioning for the product site.
+ *
+ * The site is static and has no backend of its own, so the model address is
+ * supplied at runtime:
+ *
+ *   ?api=https://something.ngrok-free.app   sets it and remembers it
+ *   ?api=                                    clears it
+ *
+ * The chosen address is kept in localStorage so a visitor does not have to
+ * paste it again. If nothing is set, or the address does not answer, the whole
+ * section hides itself rather than offering a button that cannot work.
+ *
+ * Capture is raw Web Audio and the WAV is built here, because the server
+ * decodes with soundfile, which cannot read MediaRecorder's webm/opus. Audio is
+ * cut at pauses and each phrase is sent whole, so the delay is one phrase plus
+ * one inference rather than a lag that grows the longer someone talks.
+ *
+ * The model picker lists only what the server's GET /models reports. With a
+ * second model chosen, each phrase goes to both in one request and the two
+ * transcripts are shown together.
+ */
+
+const TARGET_SR = 16000;
+const SILENCE_RMS = 0.012;
+const SILENCE_MS = 420;
+const MIN_SEGMENT_S = 0.8;
+const MAX_SEGMENT_S = 4;
+const KEY = "ownvoice.api";
+
+/* ngrok's free tier answers browser-looking requests with an HTML warning page
+   instead of the API. This header opts out of it. Harmless on any other host. */
+const HDRS = { "ngrok-skip-browser-warning": "true" };
+
+/* ------------------------------------------------------------ api address */
+
+function resolveApi() {
+  const q = new URLSearchParams(location.search);
+  if (q.has("api")) {
+    const v = (q.get("api") || "").trim().replace(/\/+$/, "");
+    try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {}
+    return v || null;
+  }
+  try { return localStorage.getItem(KEY); } catch (e) { return null; }
+}
+
+const API = resolveApi();
+
+/* ------------------------------------------------------------------ audio */
+
+function downsample(input, inRate) {
+  if (inRate === TARGET_SR) return input;
+  const ratio = inRate / TARGET_SR;
+  const out = new Float32Array(Math.floor(input.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const pos = i * ratio, lo = Math.floor(pos);
+    const hi = Math.min(lo + 1, input.length - 1);
+    out[i] = input[lo] + (input[hi] - input[lo]) * (pos - lo);
+  }
+  return out;
+}
+
+function encodeWav(pcm, rate) {
+  const b = new ArrayBuffer(44 + pcm.length * 2);
+  const v = new DataView(b);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true);
+  str(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) {
+    const s = Math.max(-1, Math.min(1, pcm[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([v], { type: "audio/wav" });
+}
+
+/* ----------------------------------------------------------------- models */
+
+let MODELS = [];   // from GET /models, Mandarin-capable only; empty on an older server
+
+function modelName(m) {
+  if (m.id.startsWith("lora:")) return T("live.adapter") + " " + m.id.slice(5);
+  const k = "model." + m.id;
+  return T(k) === k ? m.label : T(k);
+}
+
+function fillPickers() {
+  const main = $("liveModel"), cmp = $("liveCompare");
+  const keep = [main.value, cmp.value];
+  main.replaceChildren(...MODELS.map((m) => new Option(modelName(m), m.id)));
+  cmp.replaceChildren(new Option(T("live.none"), ""),
+    ...MODELS.map((m) => new Option(modelName(m), m.id)));
+  main.value = MODELS.some((m) => m.id === keep[0]) ? keep[0] : (MODELS.find((m) => m.default) || MODELS[0]).id;
+  cmp.value = MODELS.some((m) => m.id === keep[1]) ? keep[1] : "";
+}
+
+async function loadModels() {
+  try {
+    const r = await fetch(API + "/models", { cache: "no-store", headers: HDRS });
+    if (!r.ok) return;
+    MODELS = (await r.json()).models.filter((m) => m.languages.includes("zh"));
+  } catch (e) { return; }
+  if (!MODELS.length) return;
+  fillPickers();
+  $("liveModels").style.display = "flex";
+  window.addEventListener("ownvoice:lang", fillPickers);
+}
+
+function chosenModels() {
+  if (!MODELS.length) return [];
+  const a = $("liveModel").value, b = $("liveCompare").value;
+  return b && b !== a ? [a, b] : [a];
+}
+
+/* ------------------------------------------------------------------- live */
+
+let ctx = null, stream = null, node = null;
+let buf = [], silentMs = 0, voiced = false, recording = false;
+let queue = Promise.resolve();
+
+const $ = (id) => document.getElementById(id);
+
+function addLine(text, pending) {
+  const out = $("liveOut");
+  const p = document.createElement("p");
+  p.className = "live__line" + (pending ? " is-pending" : "");
+  p.textContent = text;
+  out.appendChild(p);
+  out.scrollTop = out.scrollHeight;
+  return p;
+}
+
+function showResults(el, results) {
+  el.className = "live__line";
+  if (results.length < 2) {
+    el.textContent = results[0].transcript || T("live.nothing");
+    return;
+  }
+  el.replaceChildren(...results.map((r) => {
+    const m = MODELS.find((x) => x.id === r.model) || { id: r.model, label: r.label };
+    const row = document.createElement("span");
+    row.style.display = "block";
+    const tag = document.createElement("small");
+    tag.style.opacity = "0.6";
+    tag.textContent = modelName(m) + "  ";
+    row.append(tag, r.transcript || T("live.nothing"));
+    return row;
+  }));
+}
+
+function send(pcm, rate) {
+  const el = addLine(T("live.listening"), true);
+  const wav = encodeWav(downsample(pcm, rate), TARGET_SR);
+  const ids = chosenModels();
+  const fd = new FormData();
+  fd.append("file", wav, "chunk.wav");
+  // An older server has no /models: fall back to the one-model live endpoint.
+  if (ids.length) { fd.append("models", ids.join(",")); fd.append("baseline", "false"); }
+  else fd.append("mode", "tuned");
+
+  queue = queue
+    .then(() => fetch(API + (ids.length ? "/transcribe" : "/transcribe_chunk"),
+      { method: "POST", body: fd, headers: HDRS }))
+    .then(async (r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      showResults(el, j.results || [{ model: "tuned", transcript: j.transcript }]);
+    })
+    .catch(() => {
+      el.className = "live__line is-err";
+      el.textContent = T("live.unreachable");
+    });
+}
+
+function flush(rate) {
+  const chunks = buf; buf = []; voiced = false; silentMs = 0;
+  const total = chunks.reduce((n, c) => n + c.length, 0);
+  if (total / rate < MIN_SEGMENT_S) return;
+  const merged = new Float32Array(total);
+  let off = 0;
+  for (const c of chunks) { merged.set(c, off); off += c.length; }
+  send(merged, rate);
+}
+
+async function start() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    });
+  } catch (e) {
+    $("liveErr").textContent = T("live.micDenied");
+    $("liveErr").style.display = "block";
+    return;
+  }
+  $("liveErr").style.display = "none";
+  ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  node = ctx.createScriptProcessor(4096, 1, 1);
+  const frameMs = (4096 / ctx.sampleRate) * 1000;
+
+  node.onaudioprocess = (e) => {
+    const copy = new Float32Array(e.inputBuffer.getChannelData(0));
+    let sum = 0;
+    for (let i = 0; i < copy.length; i++) sum += copy[i] * copy[i];
+    const rms = Math.sqrt(sum / copy.length);
+    $("liveLevel").style.width = Math.min(100, rms * 1200) + "%";
+
+    buf.push(copy);
+    const held = buf.reduce((n, c) => n + c.length, 0) / ctx.sampleRate;
+    if (rms > SILENCE_RMS) { voiced = true; silentMs = 0; }
+    else if (voiced) silentMs += frameMs;
+    if ((voiced && silentMs >= SILENCE_MS && held >= MIN_SEGMENT_S) || held >= MAX_SEGMENT_S) {
+      flush(ctx.sampleRate);
+    }
+  };
+
+  src.connect(node);
+  const sink = ctx.createGain();
+  sink.gain.value = 0;           // never echo the microphone back to the room
+  node.connect(sink);
+  sink.connect(ctx.destination);
+
+  recording = true;
+  $("liveBtn").dataset.i18n = "live.stop";
+  applyI18n();
+  $("liveBtn").classList.add("is-rec");
+}
+
+function stop() {
+  if (buf.length && ctx) flush(ctx.sampleRate);
+  if (node) { node.disconnect(); node = null; }
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+  recording = false;
+  $("liveLevel").style.width = "0%";
+  $("liveBtn").dataset.i18n = "live.btn";
+  applyI18n();
+  $("liveBtn").classList.remove("is-rec");
+}
+
+/* Only reveal the section if a model is actually answering. A dead button is
+   worse than no button on a page people are deciding whether to trust. */
+async function init() {
+  const section = $("live");
+  if (!API) return;
+  try {
+    const r = await fetch(API + "/health", { cache: "no-store", headers: HDRS });
+    if (!(r.headers.get("content-type") || "").includes("json")) return;
+    if (!r.ok) return;
+  } catch (e) { return; }
+
+  section.hidden = false;
+  await loadModels();
+  $("liveBtn").addEventListener("click", () => (recording ? stop() : start()));
+  window.addEventListener("beforeunload", () => { if (recording) stop(); });
+}
+
+init();
+</script>
+<script>
+/* Page motion: the opening, the hero (headline, rotating word, tile band), lines that rise out
+   of masks, counters, and the footer field. Styles live in styles.css under ".moving", a class
+   the page head sets only when reduced motion is off, so without it everything is finished. */
+(() => {
+const root = document.documentElement;
+const moving = root.classList.contains("moving");
+const still = !moving;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const CJK = /[\u3400-\u9fff]/;
+
+/* ------------------------------------------------ headline and rotating words */
+const art = $(".h1-art");
+let words = [], rot = null, current = 0;
+function buildHeadline() {
+  if (!art) return;
+  words = T("hero.words").split("|");
+  current = 0;
+  art.replaceChildren(...T("hero.h1t").split("|").map((line, l) => {
+    const outer = document.createElement("span"), inner = document.createElement("span");
+    outer.className = "h1-line"; outer.style.setProperty("--l", l);
+    const [before, after] = line.split("{w}");
+    inner.append(before);
+    if (after !== undefined) {
+      rot = document.createElement("span");
+      rot.className = "rot";
+      rot.append(...words.map((w, i) => {
+        const s = document.createElement("span");
+        s.textContent = w;
+        if (i === 0) s.className = "is-on";
+        return s;
+      }));
+      inner.append(rot, after);
+    }
+    outer.append(inner);
+    return outer;
+  }));
+  fitWord();
+}
+function fitWord() { if (rot) rot.style.width = rot.children[current].offsetWidth + "px"; }
+function nextWord() {
+  const spans = rot.children, next = (current + 1) % words.length;
+  spans[current].className = "is-gone";
+  spans[next].className = "is-on";
+  const leaving = spans[current];
+  setTimeout(() => { if (leaving.className === "is-gone") leaving.className = ""; }, 800);
+  current = next;
+  fitWord();
+}
+
+/* --------------------------------------------------------- the tile band */
+const COLORS = ["var(--blue)", "var(--night)", "var(--voice)", "var(--amber)", "var(--haze)", "var(--tint)", "var(--blue-deep)"];
+const SHAPES = ["s-circle", "s-q1", "s-q2", "s-q3", "s-q4", "s-half", "s-tri", "s-diamond", "s-square", "s-empty", "s-empty", "s-empty"];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const tilesEl = $("#tiles"), playTile = $("#heroPlay");
+let tiles = [];
+function dress(t) {
+  t.className = "tile " + pick(SHAPES);
+  t.style.setProperty("--c", pick(COLORS));
+}
+function buildTiles() {
+  if (!tilesEl) return;
+  const cols = parseInt(getComputedStyle(tilesEl.parentNode).getPropertyValue("--cols")) || 11;
+  const rows = 3, centre = cols + Math.floor(cols / 2);
+  tiles = Array.from({ length: cols * rows - 1 }, () => {
+    const t = document.createElement("span");
+    t.setAttribute("aria-hidden", "true");
+    t.append(document.createElement("i"));
+    dress(t);
+    return t;
+  });
+  tilesEl.replaceChildren(...tiles.slice(0, centre), playTile, ...tiles.slice(centre));
+  // they pop in from the centre tile outwards
+  tiles.forEach((t, k) => {
+    const i = k < centre ? k : k + 1, dx = (i % cols) - Math.floor(cols / 2), dy = Math.floor(i / cols) - 1;
+    t.style.setProperty("--td", (Math.hypot(dx, dy) * 45 + 150) + "ms");
+  });
+}
+function shuffle() {
+  for (const t of tiles) {
+    if (Math.random() > 0.38) continue;
+    t.classList.add("is-swap");
+    setTimeout(() => { dress(t); t.style.setProperty("--td", "0s"); }, 300 + Math.random() * 160);
+  }
+}
+
+/* the words and tiles change together every few seconds, while the hero is on screen,
+   and come to rest on the first word after two rounds */
+const ROUND_MS = 2600;
+let heroSeen = true, swaps = 0, loop = 0;
+function startRotation() {
+  if (still || !rot) return;
+  clearInterval(loop);
+  loop = setInterval(() => {
+    if (!heroSeen || document.hidden) return;
+    nextWord(); shuffle();
+    if (++swaps >= words.length * 2) clearInterval(loop);
+  }, ROUND_MS);
+}
+
+/* ------------------------------------------------------------ the opening */
+async function opening() {
+  const el = $(".opening");
+  if (!root.classList.contains("is-opening") || !el) { el?.remove(); return ready(); }
+  const W = innerWidth, H = innerHeight, S = Math.min(70, W * 0.12);
+  const [t, b, l, r] = $$(".op-line", el), dots = $$(".op-dot", el), mark = $(".op-mark", el), count = $(".op-count b", el);
+  const set = (n, k, v) => n.style.setProperty(k, v);
+  const frame = (top, bottom, left, right) => {
+    set(t, "--y", top + "px"); set(b, "--y", bottom + "px");
+    set(l, "--x", left + "px"); set(r, "--x", right + "px");
+    [[left, top], [right, top], [left, bottom], [right, bottom]].forEach(([x, y], i) => {
+      set(dots[i], "--x", x + "px"); set(dots[i], "--y", y + "px");
+    });
+  };
+  frame(H / 2 - S, H / 2 + S, W / 2 - S, W / 2 + S);
+  set(mark, "--x", W / 2 - 60 + "px"); set(mark, "--y", H / 2 - 60 + "px");
+  await wait(60);
+  for (const n of [t, b, l, r]) set(n, "--s", 1);
+  dots.forEach((d) => set(d, "--o", 1));
+  set(mark, "--ms", 0.9); set(mark, "--draw", 0);
+
+  // the counter runs while the lines draw and the tone writes itself
+  const t0 = performance.now(), COUNT_MS = 1400;
+  await new Promise((done) => {
+    const tick = (now) => {
+      const p = clamp((now - t0) / COUNT_MS);
+      count.textContent = String(Math.round(100 * (1 - (1 - p) ** 3))).padStart(3, "0");
+      p < 1 ? requestAnimationFrame(tick) : done();
+    };
+    requestAnimationFrame(tick);
+  });
+
+  // the lines travel to the tile band, and the mark lands on the centre tile
+  const band = tilesEl.getBoundingClientRect(), play = playTile.getBoundingClientRect();
+  frame(band.top, band.bottom, play.left, play.right);
+  set(mark, "--x", play.left + play.width / 2 - 60 + "px");
+  set(mark, "--y", play.top + play.height / 2 - 60 + "px");
+  set(mark, "--ms", play.width / 120);
+  await wait(1050);
+  el.classList.add("is-out");
+  ready();
+  try { sessionStorage.setItem("ownvoice.opened", "1"); } catch (e) { /* private mode: it plays again next visit */ }
+  await wait(900);
+  root.classList.remove("is-opening");
+  el.remove();
+}
+function ready() {
+  requestAnimationFrame(() => {
+    root.classList.add("is-ready");
+    $$(".hero .rise").forEach((n, i) => { n.style.setProperty("--d", 0.35 + i * 0.12 + "s"); n.classList.add("in"); });
+    setTimeout(startRotation, 1800);
+  });
+}
+
+/* --------------------------------- lines rise out of masks; small things out of blur */
+function splitLines(el) {
+  const text = el.textContent.replace(/\s+/g, " ").trim();
+  const tokens = CJK.test(text) ? [...text] : text.split(" ").map((w, i, a) => (i < a.length - 1 ? w + " " : w));
+  el.replaceChildren(...tokens.map((tk) => { const s = document.createElement("span"); s.textContent = tk; return s; }));
+  const lines = [];
+  let top = null;
+  for (const s of el.children) {
+    if (s.offsetTop !== top) { lines.push(""); top = s.offsetTop; }
+    lines[lines.length - 1] += s.textContent;
+  }
+  el.replaceChildren(...lines.map((line, i) => {
+    const ln = document.createElement("span"), inner = document.createElement("span");
+    ln.className = "ln"; ln.style.setProperty("--l", i);
+    inner.textContent = line;
+    ln.append(inner);
+    return ln;
+  }));
+}
+const masks = () => $$(".mask");
+function splitAll() { if (moving) masks().forEach(splitLines); }
+const reveal = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  reveal.unobserve(e.target);
+  e.target.classList.add("in");
+}), { rootMargin: "0px 0px -12% 0px" });
+
+/* --------------------------------------------------------- counters count up */
+const counter = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  counter.unobserve(e.target);
+  const to = +e.target.dataset.count, t0 = performance.now();
+  const tick = (now) => {
+    const p = clamp((now - t0) / 1400);
+    e.target.textContent = Math.round(to * (1 - (1 - p) ** 4));
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}), { threshold: 0.6 });
+
+/* ------------------------------------------------------------ footer field */
+/* squares that each hold one of two tones and drift as territories; a click sends a wave
+   through them and swaps the pair of marks */
+const MARKS = [["ˉ", "ˋ"], ["ˊ", "ˇ"], ["媽", "罵"], ["mā", "mà"]];
+const P = Uint8Array.from({ length: 512 }, (_, i) => Math.abs(Math.sin(i * 12.9898 + 1) * 43758.5453) % 1 * 256);
+const hash = (x, y) => P[(P[x & 255] + y) & 511] / 255;
+const smooth = (t) => t * t * (3 - 2 * t);
+function noise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), u = smooth(x - xi), v = smooth(y - yi);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function field() {
+  const cv = $("#field");
+  if (!cv) return;
+  const ctx = cv.getContext("2d"), css = getComputedStyle(root);
+  const BLUE = css.getPropertyValue("--blue").trim(), PAPER = css.getPropertyValue("--paper").trim();
+  let cols = 0, rows = 0, cell = 0, w = 0, h = 0, raf = 0, seen = false;
+  let alphabet = 0, waves = [], t = 0, last = performance.now(), wokeAt = last;
+  const REST_MS = 20000;   // drifts to a stop after 20 s, so nothing moves forever
+  function size() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = cv.clientWidth; h = cv.clientHeight;
+    cv.width = w * dpr; cv.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cell = w < 760 ? 24 : 34;
+    cols = Math.ceil(w / cell); rows = Math.ceil(h / cell);
+    ctx.font = `600 ${cell * 0.62}px 'Instrument Sans', 'Noto Sans TC', sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  }
+  function draw(now) {
+    raf = 0;
+    const dt = Math.min(50, now - last); last = now;
+    const energy = still ? 0 : clamp(1 - (now - wokeAt) / REST_MS);
+    t += dt * 0.00022 * energy;
+    waves = waves.filter((wv) => now - wv.at < 1600);
+    const [a, b] = MARKS[alphabet];
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      let v = noise(x * 0.17 + t, y * 0.17 - t * 0.6) > 0.5;
+      for (const wv of waves) {
+        const r = (now - wv.at) * 0.03, d = Math.hypot(x - wv.x, y - wv.y);
+        if (Math.abs(d - r) < 1.4) v = !v;   // the ring flips every square it passes
+      }
+      if (v) { ctx.fillStyle = BLUE; ctx.fillRect(x * cell, y * cell, cell, cell); }
+      ctx.fillStyle = v ? "rgb(255 255 255/.8)" : "rgb(36 72 224/.45)";
+      ctx.fillText(v ? a : b, x * cell + cell / 2, y * cell + cell / 2);
+    }
+    if (seen && !document.hidden && (energy > 0 || waves.length)) raf = requestAnimationFrame(draw);
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  cv.addEventListener("pointerdown", (e) => {
+    const box = cv.getBoundingClientRect();
+    alphabet = (alphabet + 1) % MARKS.length;
+    if (still) return kick();   // reduced motion: the marks swap, with no wave
+    waves.push({ x: (e.clientX - box.left) / cell, y: (e.clientY - box.top) / cell, at: performance.now() });
+    wokeAt = performance.now();
+    kick();
+  });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { wokeAt = performance.now(); kick(); } }).observe(cv);
+  addEventListener("resize", () => { size(); kick(); });
+  document.addEventListener("visibilitychange", kick);
+  document.fonts?.ready.then(() => { size(); kick(); });
+  size();
+  kick();
+}
+
+/* ------------------------------------------------------------------ start */
+buildHeadline();
+buildTiles();
+if (moving) {
+  splitAll();
+  $$(".mask, .rise").forEach((n) => { if (!n.closest(".hero")) reveal.observe(n); });
+  $$("[data-count]").forEach((n) => counter.observe(n));
+  new IntersectionObserver(([e]) => { heroSeen = e.isIntersecting; }).observe($(".hero"));
+  // siblings in a row arrive a beat apart
+  $$(".results-notes .rise, .faq-list .rise, .awards .rise").forEach((n) => {
+    n.style.setProperty("--d", [...n.parentNode.children].indexOf(n) * 0.08 + "s");
+  });
+}
+opening();
+field();
+
+// a new language rewrites the text: rebuild what was split
+function relang() { buildHeadline(); splitAll(); }
+addEventListener("ownvoice:lang", relang);
+addEventListener("ownvoice:refit", () => { fitWord(); splitAll(); });   // pixel.js swapped the typeface
+const applyI18n = window.applyI18n;   // the flatten button re-applies every translation
+if (applyI18n) window.applyI18n = () => { applyI18n(); splitAll(); };
+let lastW = innerWidth, resizing = 0;
+addEventListener("resize", () => {
+  clearTimeout(resizing);
+  resizing = setTimeout(() => {
+    fitWord();
+    if (innerWidth === lastW) return;   // phones fire resize on scroll; only width changes rewrap text
+    lastW = innerWidth;
+    splitAll();
+    const cols = getComputedStyle(tilesEl.parentNode).getPropertyValue("--cols");
+    if (+cols !== (tiles.length + 1) / 3) buildTiles();
+  }, 200);
+});
+document.fonts?.ready.then(() => { fitWord(); splitAll(); });
+})();
+</script>
+
+<script>
+/* The self-building version of the page (/?build). A swarm of cursors puts the page together the
+   way a designer builds a frame, section by section as you scroll:
+     guides are dragged out of the rulers, layout lines are drawn node by node with a pen,
+     boxes are dragged out as gray placeholders (size showing) and styled later,
+     text is typed into outlined text boxes,
+     repeated items are duplicated from the one before, then retyped.
+   The faster you scroll, the more cursors join. Content is only hidden visually, never removed;
+   with reduced motion the page is simply finished. */
+(() => {
+const root = document.documentElement;
+if (!root.classList.contains("build")) return;
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+const COLORS = ["#f24e1e", "#a259ff", "#1abcfe", "#0acf83", "#ff7262", "#ffc700", "#9747ff", "#e8467c", "#14ae5c", "#0d99ff", "#ff8a00", "#2448e0"];
+const MIN_CURSORS = 8, MAX_CURSORS = 32, INTRO_CURSORS = 18;
+const AUTO_START_S = 2.2, IDLE_LEAVE_S = 0.8, GRAY_HOLD_S = 0.9;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const T = window.T || ((k) => k);
+const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
+
+/* ------------------------------------------------------------- the tasks */
+const FILL = ".what, .results, .use, .hear-card";
+const RECT = "img, canvas, video, .btn, .tile, .ring>*, .hub, .levels button, .play, .use-item, .use-pic, pre, .drop-plot, .foot-card, .foot-field";
+const GROUP = ".heard>div, .faq details, .awards li, .apart-list li";
+const TEXT = ".h1-art, h2, h3, p:not(.sr), dt, dd, li, summary, figcaption, .band-lab, .awards span";
+const sections = [...document.querySelectorAll("main>section:not([hidden]), footer")];
+const tasks = [], holder = new Map();   // element -> the task that puts it on the page
+const task = (kind, el, sec, deps = [], extra = {}) => {
+  const t = { kind, el, sec, deps: deps.filter(Boolean), state: "wait", ...extra };
+  tasks.push(t);
+  return t;
+};
+function container(el) {
+  for (let up = el.parentElement; up; up = up.parentElement) if (holder.has(up)) return holder.get(up);
+  return null;
+}
+function twin(el) {   // the sibling this one can be duplicated from
+  const prev = el.previousElementSibling;
+  return prev && prev.tagName === el.tagName && prev.classList[0] === el.classList[0] ? holder.get(prev) : null;
+}
+for (const sec of sections) {
+  const first = sec.querySelector("h2, .h1-art") || sec.querySelector(TEXT) || sec;
+  const gv = task("guide", sec, sec, [], { axis: "v", at: () => box(first).x });
+  task("guide", sec, sec, [], { axis: "h", at: () => box(first).y });
+  const band = sec.querySelector(".band");
+  if (band) {
+    band.classList.add("bt-nolines");
+    for (const edge of ["top", "bottom"]) task("pen", band, sec, [], { edge, nodes: () => tileColumns(band) });
+  } else {
+    task("pen", sec, sec, [gv], { edge: "top", nodes: () => { const x = box(first).x; return [0, x, innerWidth / 2, innerWidth - x, innerWidth]; } });
+  }
+  if (sec.matches(FILL)) { holder.set(sec, task("fill", sec, sec)); sec.classList.add("bt-bare"); }
+  for (const el of sec.querySelectorAll(`${FILL}, ${RECT}, ${GROUP}, ${TEXT}`)) {
+    const up = container(el), from = twin(el);
+    if (el.matches(FILL)) { holder.set(el, task("fill", el, sec, [up])); el.classList.add("bt-bare"); }
+    else if (el.matches(RECT)) {
+      const draw = task("draw", el, sec, [up, from], { from });
+      holder.set(el, draw);
+      task("style", el, sec, [draw]);
+      el.classList.add("bt-wait", "bt-t");
+    } else if (el.matches(GROUP)) holder.set(el, task("group", el, sec, [up, from], { from }));
+    else if (!el.querySelector(TEXT)) { task("text", el, sec, [up]); el.classList.add("bt-wait", "bt-t"); }
+  }
+}
+// a box is styled only once everything inside it is in place
+for (const t of tasks) if (t.kind === "style") t.deps.push(...tasks.filter((x) => x.kind !== "style" && x.el !== t.el && t.el.contains(x.el)));
+function tileColumns(band) {
+  const cols = [...new Set([...band.querySelectorAll(".tile")].map((t) => Math.round(box(t).x)))].sort((a, b) => a - b);
+  const r = box(band.querySelector(".tiles") || band);
+  return [0, ...cols, r.x + r.w, innerWidth];
+}
+function finish(t) {
+  if (t.state === "done") return;
+  t.state = "done";
+  t.end = time;
+  const el = t.el;
+  if (t.kind === "draw") { el.classList.remove("bt-wait"); el.classList.add("bt-gray"); el.style.clipPath = ""; }
+  if (t.kind === "style") unGray(el);
+  if (t.kind === "text") { el.classList.remove("bt-wait"); el.style.clipPath = ""; }
+  if (t.kind === "fill") el.classList.remove("bt-bare");
+  if (t.kind === "pen" && el.classList.contains("band") && tasks.every((x) => x.kind !== "pen" || x.el !== el || x.state === "done")) el.classList.remove("bt-nolines");
+}
+function unGray(el) {
+  el.classList.remove("bt-wait");
+  el.style.clipPath = "";
+  el.style.transition = "background-color .35s, border-radius .35s, box-shadow .35s, color .35s";
+  el.classList.remove("bt-gray");
+  setTimeout(() => { el.style.transition = ""; }, 450);
+}
+// a keyboard user who reaches something not yet built gets it at once
+document.addEventListener("focusin", (e) => {
+  for (const t of tasks) if (t.el.contains(e.target) && t.kind !== "guide" && t.kind !== "pen") finish(t);
+});
+
+/* ------------------------------------------------------------ the layer */
+const layer = document.createElement("div");
+layer.className = "bt-layer";
+layer.setAttribute("aria-hidden", "true");   // a show of the build; the page itself carries the content
+document.body.append(layer);
+// the layer spans the whole document and scrolls with it natively, so nothing drawn on it lags the page
+new ResizeObserver(() => { layer.style.height = root.scrollHeight + "px"; }).observe(document.body);
+const rulers = document.createElement("canvas"), logo = document.createElement("div");
+rulers.className = "bt-rulers"; logo.className = "bt-logo";
+rulers.setAttribute("aria-hidden", "true"); logo.setAttribute("aria-hidden", "true");
+document.body.append(rulers, logo);   // these two stay put on screen
+const rctx = rulers.getContext("2d");
+const add = (cls, html = "", color) => {
+  const n = document.createElement("div");
+  n.className = cls;
+  if (color) n.style.setProperty("--c", color);
+  n.innerHTML = html;
+  layer.append(n);
+  return n;
+};
+const put = (n, x, y, w, h) => {   // doc coordinates in, screen out
+  n.style.transform = `translate(${x}px,${y}px)`;
+  if (w !== undefined) { n.style.width = Math.max(0, w) + "px"; n.style.height = Math.max(0, h) + "px"; }
+};
+const HANDLES = "<i></i><i></i><i></i><i></i>";
+
+/* ---------------------------------------------------------- the cursors */
+const SHAPES = {
+  arrow: `<path class="fill" d="M4 3v15.5l4.2-4 3 6.4 2.8-1.2-3-6.3h6z"/>`,
+  text: `<path class="halo" d="M7 3h8M11 3v16M7 19h8"/><path class="line" d="M7 3h8M11 3v16M7 19h8"/>`,
+  cross: `<path class="halo" d="M11 3v16M3 11h16"/><path class="line" d="M11 3v16M3 11h16"/>`,
+  pen: `<path class="fill" d="M3 19l2.5-8.5L13 4l5 5-6.5 7.5z"/><circle cx="9.5" cy="12.5" r="1.6" fill="#fff"/>`,
+  ew: `<path class="halo" d="M3 11h16M3 11l4-4M3 11l4 4M19 11l-4-4M19 11l-4 4"/><path class="line" d="M3 11h16M3 11l4-4M3 11l4 4M19 11l-4-4M19 11l-4 4"/>`,
+  ns: `<path class="halo" d="M11 3v16M11 3l-4 4M11 3l4 4M11 19l-4-4M11 19l4-4"/><path class="line" d="M11 3v16M11 3l-4 4M11 3l4 4M11 19l-4-4M11 19l4-4"/>`,
+};
+const OFFSET = { arrow: [-3, -2], pen: [-2, -19] };
+const cursors = [];
+let made = 0, workers = 0;
+function makeCursor(x, y) {
+  const color = COLORS[made++ % COLORS.length];
+  const c = { x, y, color, el: add("bt-cur", "", color), shape: "", task: null, gen: null, idle: 0, leaving: false, worked: false, press: 0, angle: 0, hl: null, phase: rand(0, 6.3), orbit: rand(120, 140) };
+  shape(c, "arrow");
+  cursors.push(c);
+  return c;
+}
+function shape(c, s) {
+  if (c.shape === s) return;
+  c.shape = s;
+  const [dx, dy] = OFFSET[s] || [-11, -11];
+  c.el.innerHTML = `<svg viewBox="0 0 22 22" style="left:${dx}px;top:${dy}px">${SHAPES[s]}</svg>`;
+}
+
+let tempo = 2, time = 0;
+function* wait(s) { let t = 0; while (t < s) t += (yield) * tempo; }
+function* moveTo(c, target, speed = 1, onStep) {
+  const x0 = c.x, y0 = c.y;
+  let p = target();
+  const d = Math.hypot(p.x - x0, p.y - y0);
+  const dur = clamp(0.12 + Math.sqrt(d) * 0.021, 0.14, 0.9) / speed;
+  const bend = (Math.random() < 0.5 ? -1 : 1) * rand(0.04, 0.14) * Math.min(d, 600);   // hands move in arcs
+  for (let t = 0; t < dur;) {
+    t += (yield) * tempo;
+    const k = ease(Math.min(1, t / dur)), b = Math.sin(Math.PI * k) * bend;
+    p = target();
+    const dx = p.x - x0, dy = p.y - y0, len = Math.hypot(dx, dy) || 1;
+    c.x = x0 + dx * k - (dy / len) * b;
+    c.y = y0 + dy * k + (dx / len) * b;
+    onStep?.();
+  }
+  p = target(); c.x = p.x; c.y = p.y; onStep?.();
+}
+function* click(c) { c.press = 1; yield* wait(0.07); c.press = 0; }
+function* glide(dur, step) {   // a straight drag, eased, calling step(k) every frame
+  for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * tempo / dur); step(ease(k)); }
+}
+
+/* what each kind of task looks like */
+function* pullGuide(c, t) {
+  const line = add(`bt-guide ${t.axis}`);
+  t.line = line;
+  if (t.axis === "v") {
+    shape(c, "ew");
+    yield* moveTo(c, () => ({ x: scrollX + 9, y: clamp(c.y, scrollY + 80, scrollY + innerHeight - 80) }));
+    c.press = 1;
+    const y = c.y - scrollY;
+    yield* moveTo(c, () => ({ x: t.at(), y: scrollY + y }), 0.8, () => put(line, c.x, 0));
+  } else {
+    shape(c, "ns");
+    yield* moveTo(c, () => ({ x: clamp(c.x, scrollX + 80, scrollX + innerWidth - 80), y: scrollY + 9 }));
+    c.press = 1;
+    const x = c.x;
+    yield* moveTo(c, () => ({ x, y: t.at() }), 0.8, () => put(line, 0, c.y));
+  }
+  c.press = 0;
+  t.placed = true;
+}
+function* drawPen(c, t) {
+  shape(c, "pen");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "bt-pen");
+  layer.append(svg);
+  t.svg = svg;
+  const y = () => { const b = box(t.el); return t.edge === "top" ? b.y : b.y + b.h; };
+  const nodes = t.nodes();
+  t.placed = 0;
+  t.draw = () => {   // redrawn every frame, so the line rides along with the page
+    const yy = y(), xs = nodes.slice(0, t.placed);
+    const tail = t.placed < nodes.length && c.task === t ? [`${c.x},${c.y}`] : [];
+    svg.innerHTML = `<polyline points="${[...xs.map((x) => `${x},${yy}`), ...tail].join(" ")}"/>` + xs.map((x) => `<circle cx="${x}" cy="${yy}" r="3.5"/>`).join("");
+  };
+  for (let i = 0; i < nodes.length; i++) {
+    yield* moveTo(c, () => ({ x: nodes[i], y: y() }), i ? 1.4 : 1);
+    yield* click(c);
+    t.placed = i + 1;
+  }
+}
+function* dragOut(c, t) {   // a gray placeholder, dragged corner to corner
+  if (t.from) return yield* duplicate(c, t, true);
+  const el = t.el;
+  shape(c, "cross");
+  const sel = add("bt-box", HANDLES + `<b class="bt-badge"></b>`);
+  yield* moveTo(c, () => box(el));
+  c.press = 1;
+  el.classList.add("bt-gray");
+  const b0 = box(el);
+  yield* glide(clamp(0.25 + Math.sqrt(b0.w * b0.h) / 900, 0.25, 1), (k) => {
+    const b = box(el), w = b.w * k, h = b.h * k;
+    c.x = b.x + w; c.y = b.y + h; c.hl = { x: b.x, y: b.y, w, h };
+    el.style.clipPath = `inset(0 ${b.w - w}px ${b.h - h}px 0)`;
+    put(sel, b.x, b.y, w, h);
+    sel.lastChild.textContent = `${Math.round(w)} × ${Math.round(h)}`;
+  });
+  c.press = 0;
+  finish(t);
+  yield* wait(0.2);
+  sel.remove(); c.hl = null;
+}
+function* duplicate(c, t, gray) {   // select the one before, alt-drag a copy into place
+  shape(c, "arrow");
+  const src = t.from.el, el = t.el;
+  const sel = add("bt-box dup");
+  yield* moveTo(c, () => { const b = box(src); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; });
+  yield* click(c);
+  const ghost = add(`bt-box dup${gray ? " ghost" : ""}`), gap = add("bt-gap");
+  const a = box(src);
+  put(sel, a.x, a.y, a.w, a.h);
+  c.press = 1;
+  yield* glide(0.45, (k) => {
+    const s = box(src), d = box(el), x = s.x + (d.x - s.x) * k, y = s.y + (d.y - s.y) * k;
+    put(sel, s.x, s.y, s.w, s.h);
+    put(ghost, x, y, d.w, d.h);
+    c.x = x + d.w / 2; c.y = y + d.h / 2;
+    const across = Math.abs(d.x - s.x) > Math.abs(d.y - s.y);
+    gap.textContent = Math.max(0, Math.round(across ? x - (s.x + s.w) : y - (s.y + s.h)));
+    put(gap, across ? s.x + s.w + 2 : s.x + s.w / 2, across ? s.y + s.h / 2 - 7 : s.y + s.h + 2);
+  });
+  c.press = 0;
+  finish(t);
+  yield* wait(0.15);
+  sel.remove(); ghost.remove(); gap.remove();
+}
+function* group(c, t) {   // a frame for the item; copies come from the one before
+  if (t.from) return yield* duplicate(c, t, false);
+  shape(c, "cross");
+  const sel = add("bt-box dup");
+  yield* moveTo(c, () => box(t.el));
+  c.press = 1;
+  yield* glide(0.4, (k) => { const b = box(t.el); put(sel, b.x, b.y, b.w * k, b.h * k); c.x = b.x + b.w * k; c.y = b.y + b.h * k; });
+  c.press = 0;
+  yield* wait(0.1);
+  sel.remove();
+}
+function* restyle(c, t) {   // click the gray box; it takes on its real colour, corners and shadow
+  shape(c, "arrow");
+  const sel = add("bt-box", HANDLES);
+  yield* moveTo(c, () => { const b = box(t.el); return { x: b.x + b.w * 0.5, y: b.y + Math.min(b.h / 2, 40) }; });
+  const b = box(t.el);
+  put(sel, b.x, b.y, b.w, b.h);
+  yield* click(c);
+  finish(t);
+  yield* wait(0.2);
+  sel.remove();
+}
+function lineHeight(el) {
+  const cs = getComputedStyle(el), v = parseFloat(cs.lineHeight);
+  return Number.isNaN(v) ? parseFloat(cs.fontSize) * 1.2 : v;
+}
+function* typeText(c, t) {
+  shape(c, "text");
+  const el = t.el, lh = lineHeight(el), frame = add("bt-box"), caret = add("bt-caret");
+  caret.style.height = lh * 0.8 + "px";
+  yield* moveTo(c, () => { const b = box(el); return { x: b.x + 4, y: b.y + lh / 2 }; });
+  yield* click(c);
+  const dur = Math.min(3.5, 0.15 + el.textContent.trim().length * rand(0.012, 0.03));
+  yield* glide(dur, (k) => {
+    const b = box(el), lines = Math.max(1, Math.round(b.h / lh)), pos = Math.min(k * lines, lines - 1e-6);
+    const i = Math.floor(pos), x = (pos - i) * b.w, y = i * lh;
+    el.style.clipPath = `polygon(0 0,100% 0,100% ${y}px,${x}px ${y}px,${x}px ${y + lh}px,0 ${y + lh}px)`;
+    put(frame, b.x, b.y, b.w, Math.min(b.h, y + lh));
+    put(caret, b.x + x, b.y + y + lh * 0.1);
+    c.x = b.x + x + 6; c.y = b.y + y + lh * 0.55;
+  });
+  finish(t);
+  caret.remove();
+  yield* wait(0.12);
+  frame.remove();
+}
+function* fill(c, t) {
+  shape(c, "arrow");
+  yield* moveTo(c, () => { const b = box(t.el); return { x: b.x + 60, y: clamp(b.y + 60, scrollY + 90, scrollY + innerHeight - 90) }; });
+  yield* click(c);
+}
+function* hold() { for (;;) yield; }   // a cursor with nothing to do stays where it is, then leaves
+function* leave(c) {
+  shape(c, "arrow");
+  const right = c.x - scrollX > innerWidth / 2;
+  yield* moveTo(c, () => ({ x: scrollX + (right ? innerWidth + 80 : -80), y: c.y }), 0.8);
+}
+const RUN = { guide: pullGuide, pen: drawPen, draw: dragOut, style: restyle, group, text: typeText, fill };
+function* work(c, t) { yield* RUN[t.kind](c, t); finish(t); }
+
+/* ------------------------------------------------------------ scheduling */
+let open = [], openAt = -1;
+function available() {   // measured a few times a second, not every frame
+  if (time - openAt < 0.12) return open;
+  openAt = time;
+  open = [];
+  for (const t of tasks) {
+    if (t.state !== "wait" || !t.deps.every((d) => d.state === "done")) continue;
+    if (t.kind === "style" && time - t.deps[0].end < GRAY_HOLD_S) continue;   // placeholders stay gray for a beat
+    const r = t.el.getBoundingClientRect();
+    if (t.kind !== "guide" && t.kind !== "pen" && (!r.width || !r.height)) { finish(t); continue; }   // not shown at this size, or closed
+    if (r.top > innerHeight + 40) continue;   // not reached yet
+    t.top = r.top; t.bottom = r.bottom;
+    open.push(t);
+  }
+  return open;
+}
+function pick(c, list) {   // on screen first, then what was skipped above; nearest first
+  let best = null, score = Infinity;
+  for (const t of list) {
+    const above = t.bottom < 0 ? 1 : 0;
+    const s = above * 1e6 + Math.abs(Math.max(t.top, 0) + scrollY - c.y) * 0.4 + (above ? -t.top : Math.max(t.top, 0)) * 0.6;
+    if (s < score) { score = s; best = t; }
+  }
+  return best;
+}
+
+/* ---------------------------------------------------------------- rulers */
+function drawRulers() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, R = 18;
+  if (rulers.width !== W * dpr || rulers.height !== H * dpr) { rulers.width = W * dpr; rulers.height = H * dpr; }
+  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rctx.clearRect(0, 0, W, H);
+  rctx.fillStyle = "#2c2c2c";
+  rctx.fillRect(0, 0, W, R); rctx.fillRect(0, 0, R, H);
+  rctx.fillStyle = "rgb(13 153 255/.35)";   // what is being drawn shows on the rulers
+  for (const c of cursors) if (c.hl) {
+    rctx.fillRect(c.hl.x - scrollX, 0, c.hl.w, R);
+    rctx.fillRect(0, c.hl.y - scrollY, R, c.hl.h);
+  }
+  rctx.strokeStyle = "#5c5c5c"; rctx.fillStyle = "#8c8c8c"; rctx.font = "500 9px Instrument Sans, system-ui, sans-serif";
+  rctx.beginPath();
+  for (let x = 0; x < W; x += 10) { const big = x % 100 === 0; rctx.moveTo(x + 0.5, R); rctx.lineTo(x + 0.5, R - (big ? 8 : 4)); if (big && x) rctx.fillText(x, x + 3, 9); }
+  for (let y = Math.floor(scrollY / 10) * 10; y < scrollY + H; y += 10) {
+    const sy = y - scrollY + 0.5, big = y % 100 === 0;
+    rctx.moveTo(R, sy); rctx.lineTo(R - (big ? 8 : 4), sy);
+    if (big && sy > R) { rctx.save(); rctx.translate(9, sy - 3); rctx.rotate(-Math.PI / 2); rctx.fillText(y, 0, 0); rctx.restore(); }
+  }
+  rctx.stroke();
+  rctx.fillStyle = "#2c2c2c"; rctx.fillRect(0, 0, R, R);
+}
+
+/* ------------------------------------------------------------- the loop */
+let started = false, flockFrom = 0, spawnWait = 0, vel = 0, lastScroll = scrollY, last = performance.now(), busyUntil = 0;
+const start = () => {
+  if (started) return;
+  started = true;
+  logo.classList.add("gone");
+  for (const c of cursors) { c.gen = null; c.angle = 0; }
+};
+addEventListener("scroll", () => { if (scrollY > 4) start(); }, { passive: true });
+addEventListener("keydown", start);
+for (let i = 0; i < INTRO_CURSORS; i++) {
+  const c = makeCursor(scrollX + innerWidth / 2, scrollY + innerHeight / 2);
+  c.phase = (i / INTRO_CURSORS) * Math.PI * 2;
+  c.orbit = rand(95, 110);
+}
+function ring(c, dt, cx, cy, spin) {   // the swarm circles a point, arrows pointing along the circle
+  const a = c.phase + time * spin, k = Math.min(1, dt * 4);
+  c.x += (cx + Math.cos(a) * c.orbit - c.x) * k;
+  c.y += (cy + Math.sin(a) * c.orbit - c.y) * k;
+  c.angle = (a * 180) / Math.PI + 90 + 135;
+}
+const countLine = document.createElement("p");
+countLine.className = "bt-count";
+const sayCount = () => { countLine.textContent = T("build.count").replace("{n}", workers); };
+addEventListener("ownvoice:lang", () => countLine.isConnected && sayCount());
+
+function schedule(dt) {
+  const list = available(), busy = cursors.filter((c) => c.task).length;
+  tempo = clamp(1.4 + vel / 1100 + (list.length / Math.max(1, cursors.length)) * 0.4, 1.4, 3.5);
+  const want = clamp(MIN_CURSORS + Math.floor(vel / 40) + Math.floor(list.length / 2), MIN_CURSORS, MAX_CURSORS);
+  spawnWait -= dt;
+  if (cursors.filter((c) => !c.leaving).length < want && list.length > busy && spawnWait <= 0) {
+    makeCursor(scrollX + (Math.random() < 0.5 ? -40 : innerWidth + 40), scrollY + rand(0.2, 0.8) * innerHeight);
+    spawnWait = 0.035;
+  }
+  for (const c of cursors) {
+    if (c.task || c.leaving) continue;
+    const t = pick(c, list);
+    if (!t) continue;
+    list.splice(list.indexOf(t), 1);
+    t.state = "active";
+    c.task = t; c.gen = work(c, t); c.idle = 0;
+    if (!c.worked) { c.worked = true; workers++; }
+  }
+}
+function step(c, dt) {
+  if (!c.task) {
+    c.idle += dt;
+    if (!c.leaving && c.idle > IDLE_LEAVE_S) { c.leaving = true; c.gen = leave(c); }
+    c.gen ??= hold();
+  }
+  if (!c.gen.next(dt).done) return true;
+  c.task = null; c.gen = null; c.hl = null;
+  if (!c.leaving) return true;
+  c.el.remove();
+  cursors.splice(cursors.indexOf(c), 1);
+  return false;
+}
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now; time += dt;
+  vel = Math.max(vel * Math.exp(-dt * 1.2), (Math.abs(scrollY - lastScroll) / Math.max(dt, 0.001)) * 0.3);
+  lastScroll = scrollY;
+  if (!started && time > AUTO_START_S) start();
+  const allDone = tasks.every((t) => t.state === "done");
+
+  if (!started) for (const c of cursors) ring(c, dt, scrollX + innerWidth / 2, scrollY + innerHeight / 2, 0.5);
+  else if (allDone) {
+    if (!flockFrom) { flockFrom = time; document.querySelector(".foot-card>div")?.append(countLine); sayCount(); }
+    for (const c of cursors) if (!c.leaving) { c.leaving = true; c.gen = leave(c); }   // done: everyone heads off
+  } else schedule(dt);
+
+  for (const c of [...cursors]) {
+    if (((started && !allDone) || c.leaving) && !step(c, dt)) continue;
+    c.el.style.transform = `translate(${c.x}px,${c.y}px) rotate(${c.angle}deg) scale(${1 - c.press * 0.15})`;
+  }
+  for (const t of tasks) {
+    t.draw?.();
+    if (t.line && t.placed) put(t.line, t.axis === "v" ? t.at() : 0, t.axis === "v" ? 0 : t.at());
+    // guides and pen lines are scaffolding: they fade once their section is built
+    if ((t.line || t.svg) && !t.faded && tasks.every((x) => x.sec !== t.sec || x.state === "done" || x === t)) {
+      t.faded = true;
+      (t.line || t.svg).style.opacity = 0;
+    }
+  }
+  if (cursors.some((c) => c.task && c.task.kind !== "style")) busyUntil = time + 0.8;
+  rulers.classList.toggle("on", started && time < busyUntil);
+  if (rulers.classList.contains("on")) drawRulers();
+  if (flockFrom && !cursors.length) { layer.remove(); rulers.remove(); logo.remove(); return; }   // everyone has gone home
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

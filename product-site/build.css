@@ -1,0 +1,54 @@
+/* The self-building version (/?build), driven by build.js. The page is put together the way a
+   designer builds a frame, by a swarm of cursors working at once: guides are pulled from rulers,
+   layout lines are drawn node by node with a pen, boxes go in as gray placeholders and get their
+   style later, text is typed into outlined text boxes, and repeated items are duplicated and
+   then retyped. Elements are only hidden visually: they stay in the page for screen readers. */
+
+/* not built yet: clipped to nothing */
+.build .bt-wait{clip-path:inset(0 100% 100% 0)}
+/* placed but not styled: a flat gray box with nothing inside except what is built into it */
+.build .bt-gray{background:#d9d9d9!important;background-image:none!important;color:transparent!important;border-color:transparent!important;box-shadow:none!important;border-radius:0!important}
+.build .bt-gray::before,.build .bt-gray::after{opacity:0!important}
+.build .bt-gray *:not(.bt-t,.bt-t *){visibility:hidden}
+.build img.bt-gray{object-position:-99999px 0}
+/* a canvas is a backdrop: it is revealed by the drag, never painted gray over the text above it */
+.build canvas.bt-gray{background:none!important}
+.build .bt-bare{background:none!important}
+.build .bt-nolines::before,.build .bt-nolines::after{opacity:0}
+.build .hear-card.bt-bare::before{opacity:0}
+.build :is(.what,.results,.use){transition:background-color .5s}
+.build :is(.hear-card,.band)::before,.build .band::after{transition:opacity .5s}
+/* the cursors do the revealing, so the usual rise-in effects stand down */
+.build :is(.mask .ln,.h1-line)>span{transform:none!important}
+.build .rise{opacity:1!important;translate:none!important;filter:none!important}
+
+/* the drawing layer */
+.bt-layer{position:absolute;left:0;top:0;width:100%;z-index:35;pointer-events:none;overflow:hidden;--sel:#1f8bff;--guide:#f24822}
+.bt-cur{position:absolute;left:0;top:0;will-change:transform}
+.bt-cur svg{position:absolute;left:-2px;top:-2px;width:22px;height:22px;max-width:none;overflow:visible;filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.3))}
+.bt-cur .fill{fill:var(--c);stroke:#fff;stroke-width:1.5;stroke-linejoin:round;paint-order:stroke}
+.bt-cur .line{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;paint-order:stroke}
+.bt-cur .halo{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round}
+.bt-box{position:absolute;left:0;top:0;border:1px solid var(--sel)}
+.bt-box.dup{border-color:var(--guide)}
+.bt-box.ghost{background:rgb(217 217 217/.55)}
+.bt-box i{position:absolute;width:7px;height:7px;background:#fff;border:1px solid var(--sel)}
+.bt-box i:nth-of-type(1){left:-4px;top:-4px}.bt-box i:nth-of-type(2){right:-4px;top:-4px}
+.bt-box i:nth-of-type(3){left:-4px;bottom:-4px}.bt-box i:nth-of-type(4){right:-4px;bottom:-4px}
+.bt-badge{position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;padding:1px 5px;border-radius:3px;background:var(--sel);color:#fff;font:600 10.5px/15px var(--face);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt-gap{position:absolute;left:0;top:0;padding:0 4px;border-radius:2px;background:var(--guide);color:#fff;font:600 10px/14px var(--face);font-variant-numeric:tabular-nums}
+.bt-caret{position:absolute;left:0;top:0;width:1.5px;background:var(--ink)}
+.bt-guide{position:absolute;left:0;top:0;background:var(--guide);transition:opacity .8s}
+.bt-guide.h{width:100%;height:1px}
+.bt-guide.v{height:100%;width:1px}
+.bt-pen{position:absolute;left:0;top:0;width:1px;height:1px;max-width:none;overflow:visible;transition:opacity .8s}
+.bt-pen polyline{fill:none;stroke:var(--sel);stroke-width:1.25}
+.bt-pen circle{fill:#fff;stroke:var(--sel);stroke-width:1.25}
+.bt-rulers{position:fixed;inset:0;z-index:36;pointer-events:none;opacity:0;transition:opacity .3s}
+.bt-rulers.on{opacity:1}
+/* before the build starts: the mark, ringed by the swarm */
+.bt-logo{position:fixed;z-index:36;pointer-events:none;left:50%;top:50%;translate:-50% -50%;width:64px;height:64px;border-radius:14px;background:#d9d9d9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M24 62C34 66 40 40 50 40S62 70 76 38' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E") center/100%;transition:opacity .35s,scale .35s}
+.bt-logo.gone{opacity:0;scale:.9}
+.bt-count{margin-top:18px;font:500 .9375rem/1.5 var(--mono);color:var(--blue)}
+
+@media print{.build :is(.bt-wait,.bt-gray){clip-path:none!important;visibility:visible!important}.bt-layer,.bt-rulers,.bt-logo{display:none}}

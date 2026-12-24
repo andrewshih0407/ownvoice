@@ -88,24 +88,6 @@ try {
   </div>
 </section>
 
-<section class="press" id="press" aria-labelledby="pressTitle">
-  <h2 id="pressTitle" data-i18n="press.h">In the news</h2>
-  <div class="press-view">
-    <ul class="press-row">
-      <li><a href="https://tw.stock.yahoo.com/news/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E5%9C%8B%E9%9A%9B%E6%9D%BE%E5%8D%93%E8%B6%8A%E5%9C%98%E9%9A%8A%E6%8F%AD%E6%9B%89-ai%E5%8A%A9%E9%AB%98%E9%BD%A1%E8%80%85%E8%BE%A8%E8%AD%98%E8%A9%90%E9%A8%99-050652485.html" target="_blank" rel="noopener noreferrer"><span class="en">Central News Agency </span><span lang="zh-TW">中央社</span></a></li>
-      <li><a href="https://money.udn.com/money/story/7307/9898152" target="_blank" rel="noopener noreferrer"><span class="en">Economic Daily News </span><span lang="zh-TW">經濟日報</span></a></li>
-      <li><a href="https://www.ctee.com.tw/news/20261124701440-430104" target="_blank" rel="noopener noreferrer"><span class="en">Commercial Times </span><span lang="zh-TW">工商時報</span></a></li>
-      <li><a href="https://udn.com/news/story/7240/9898152" target="_blank" rel="noopener noreferrer"><span class="en">UDN </span><span lang="zh-TW">聯合新聞網</span></a></li>
-      <li><a href="https://www.mdnkids.com/content.asp?Link_String_=24CE00000SQKVQL" target="_blank" rel="noopener noreferrer"><span class="en">Mandarin Daily News </span><span lang="zh-TW">國語日報</span></a></li>
-      <li><a href="https://tw.news.yahoo.com/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E8%A1%A8%E6%8F%9A7%E7%B5%84%E5%9C%98%E9%9A%8A-%E4%BB%A5%E7%A7%91%E6%8A%80%E5%89%B5%E6%96%B0%E8%A7%A3%E6%B1%BA%E6%B0%91%E7%94%9F%E9%9B%A3%E9%A1%8C-092946596.html" target="_blank" rel="noopener noreferrer"><span class="en">National Education Radio </span><span lang="zh-TW">教育電臺</span></a></li>
-      <li><a href="https://newtalk.tw/news/view/2026-11-24/1073398" target="_blank" rel="noopener noreferrer"><span class="en">Newtalk </span><span lang="zh-TW">新頭殼</span></a></li>
-      <li><a href="https://www.ydn.com.tw/tw/News/ugC_News_Detail.aspx?ID=650958" target="_blank" rel="noopener noreferrer"><span class="en">Youth Daily News </span><span lang="zh-TW">青年日報</span></a></li>
-      <li><a href="https://n.yam.com/Article/20261125882713" target="_blank" rel="noopener noreferrer"><span class="en">Yam News </span><span lang="zh-TW">蕃新聞</span></a></li>
-    </ul>
-  </div>
-  <button class="press-btn" id="pressBtn" type="button" data-i18n="press.pause" hidden>Pause</button>
-</section>
-
 <section class="what" id="what" aria-labelledby="whatTitle">
   <p class="label"><b>01</b> <span data-i18n="lab.what">What it is</span></p>
   <p class="what-p mask" id="whatTitle" data-i18n="what.p">OwnVoice listens to Mandarin that illness or surgery has made hard to follow, and turns it into text. We trained it on that kind of speech, tested it on recordings from 21 patients, and put all the code online.</p>
@@ -385,17 +367,34 @@ try {
     <li class="rise"><h3 data-i18n="aw.1h">Honored by Taiwan’s government</h3><div><p data-i18n="aw.1p">The Ministry of Digital Affairs named OwnVoice a Team of Excellence, the top honor in its international program. We were one of two teams chosen, out of 226 from 41 countries and regions.</p><a href="https://moda.gov.tw/en/press/press-releases/21524" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
     <li class="rise"><h3 data-i18n="aw.2h">Presented by the President</h3><div><p data-i18n="aw.2p">President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.</p><a href="https://moda.gov.tw/en/press/press-releases/21812" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
   </ul>
+  <div class="press" id="press">
+    <h3 id="pressTitle" data-i18n="press.h">In the news</h3>
+    <button class="press-btn" id="pressBtn" type="button" data-i18n="press.pause" hidden>Pause</button>
+    <div class="press-view">
+      <ul class="press-row" aria-labelledby="pressTitle">
+        <li><a href="https://tw.stock.yahoo.com/news/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E5%9C%8B%E9%9A%9B%E6%9D%BE%E5%8D%93%E8%B6%8A%E5%9C%98%E9%9A%8A%E6%8F%AD%E6%9B%89-ai%E5%8A%A9%E9%AB%98%E9%BD%A1%E8%80%85%E8%BE%A8%E8%AD%98%E8%A9%90%E9%A8%99-050652485.html" target="_blank" rel="noopener noreferrer"><img src="/img/logos/cna.webp" width="80" height="54" alt="Central News Agency 中央社" /><span class="en" aria-hidden="true">Central News Agency</span></a></li>
+        <li><a href="https://money.udn.com/money/story/7307/9898152" target="_blank" rel="noopener noreferrer"><img src="/img/logos/edn.webp" width="159" height="34" alt="Economic Daily News 經濟日報" /><span class="en" aria-hidden="true">Economic Daily News</span></a></li>
+        <li><a href="https://www.ctee.com.tw/news/20261124701440-430104" target="_blank" rel="noopener noreferrer"><img src="/img/logos/ctee.svg" width="136" height="32" alt="Commercial Times 工商時報" /><span class="en" aria-hidden="true">Commercial Times</span></a></li>
+        <li><a href="https://udn.com/news/story/7240/9898152" target="_blank" rel="noopener noreferrer"><img src="/img/logos/udn.svg" width="170" height="32" alt="UDN 聯合新聞網" /><span class="en" aria-hidden="true">UDN</span></a></li>
+        <li><a href="https://www.mdnkids.com/content.asp?Link_String_=24CE00000SQKVQL" target="_blank" rel="noopener noreferrer"><img src="/img/logos/mdn.webp" width="159" height="36" alt="Mandarin Daily News 國語日報" /><span class="en" aria-hidden="true">Mandarin Daily News</span></a></li>
+        <li><a href="https://tw.news.yahoo.com/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E8%A1%A8%E6%8F%9A7%E7%B5%84%E5%9C%98%E9%9A%8A-%E4%BB%A5%E7%A7%91%E6%8A%80%E5%89%B5%E6%96%B0%E8%A7%A3%E6%B1%BA%E6%B0%91%E7%94%9F%E9%9B%A3%E9%A1%8C-092946596.html" target="_blank" rel="noopener noreferrer"><img src="/img/logos/ner.webp" width="208" height="38" alt="National Education Radio 教育電臺" /><span class="en" aria-hidden="true">National Education Radio</span></a></li>
+        <li><a href="https://newtalk.tw/news/view/2026-11-24/1073398" target="_blank" rel="noopener noreferrer"><img src="/img/logos/newtalk.svg" width="140" height="28" alt="Newtalk 新頭殼" /><span class="en" aria-hidden="true">Newtalk</span></a></li>
+        <li><a href="https://www.ydn.com.tw/tw/News/ugC_News_Detail.aspx?ID=650958" target="_blank" rel="noopener noreferrer"><img src="/img/logos/ydn.webp" width="165" height="46" alt="Youth Daily News 青年日報" /><span class="en" aria-hidden="true">Youth Daily News</span></a></li>
+        <li><a href="https://n.yam.com/Article/20261125882713" target="_blank" rel="noopener noreferrer"><img src="/img/logos/yam.webp" width="142" height="40" alt="Yam News 蕃新聞" /><span class="en" aria-hidden="true">Yam News</span></a></li>
+      </ul>
+    </div>
+  </div>
   <div class="orgs rise">
-    <h3 data-i18n="org.h">Who we’ve talked with in Taiwan</h3>
+    <h3 data-i18n="org.h">Meeting with leaders in health, government and tech</h3>
     <ul>
-      <li data-i18n="org.1">China Medical University Hospital</li>
-      <li data-i18n="org.2">American Institute in Taiwan</li>
-      <li data-i18n="org.3">New Taipei City Social Welfare Department</li>
-      <li data-i18n="org.4">India Taipei Association</li>
-      <li data-i18n="org.5">Taipei Computer Association</li>
-      <li data-i18n="org.6">VocaLink</li>
+      <li><img src="/img/logos/cmuh.webp" width="274" height="44" loading="lazy" alt="" /><span data-i18n="org.1">China Medical University Hospital</span></li>
+      <li><img src="/img/logos/ait.svg" width="72" height="64" loading="lazy" alt="" /><span data-i18n="org.2">American Institute in Taiwan</span></li>
+      <li><img src="/img/logos/ntpc.webp" width="164" height="54" loading="lazy" alt="" /><span data-i18n="org.3">New Taipei City Social Welfare Department</span></li>
+      <li class="is-text"><b data-i18n="org.4">India Taipei Association</b></li>
+      <li><img src="/img/logos/tca.webp" width="276" height="42" loading="lazy" alt="" /><span data-i18n="org.5">Taipei Computer Association</span></li>
+      <li><img src="/img/logos/voca.webp" width="50" height="60" loading="lazy" alt="" /><span data-i18n="org.6">VocaLink</span></li>
     </ul>
-    <p data-i18n="org.note">We’ve met or spoken with people at each of these. That isn’t an endorsement or a partnership.</p>
+    <p data-i18n="org.note">We’ve met with each of these organizations about OwnVoice. Logos belong to their owners and don’t imply endorsement.</p>
   </div>
 </section>
 

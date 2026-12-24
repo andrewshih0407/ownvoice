@@ -10,6 +10,10 @@
   --mono:ui-monospace,'Cascadia Code','SF Mono',Menlo,Consolas,monospace;
   --pad:clamp(1.25rem,4vw,4rem); --gap:clamp(6rem,13vw,12rem); --big:clamp(1.375rem,2.6vw,2.5rem);
   --ease:cubic-bezier(.2,.8,.2,1); --out:cubic-bezier(.16,1,.3,1); --inout:cubic-bezier(.65,0,.35,1); --pop:cubic-bezier(.3,1.35,.4,1);
+  /* coloured glass: a tint, a bright top edge, a soft inner rim, then the blur behind */
+  --glass-edge:inset 0 1px 0 rgb(255 255 255/.75),inset 0 0 0 1px rgb(255 255 255/.32),inset 0 -10px 24px -14px rgb(255 255 255/.5);
+  --glass-blur:blur(14px) saturate(1.7);
+  --g-clear:rgb(255 255 255/.42); --g-blue:rgb(36 72 224/.34); --g-orange:rgb(255 106 31/.34); --g-amber:rgb(255 196 107/.42); --g-night:rgb(10 17 48/.5);
   --grid:linear-gradient(rgb(13 22 54/.05) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgb(13 22 54/.05) 1px,transparent 1px) 0 0/48px 48px;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -187,22 +191,34 @@ html:lang(zh) .what-p{max-width:22em;letter-spacing:0;line-height:1.4}
 .heard em{font-style:normal;color:var(--amber);text-decoration:underline wavy var(--voice) 2px;text-underline-offset:.24em}
 .console-note{grid-column:1/-1;font-size:1rem;color:#c9d2f3;min-height:1.6em}
 
-/* -------------------------------------------------------- exploded voice */
-.apart{height:300vh}
-.apart-stage{position:sticky;top:0;height:100svh;min-height:600px;overflow:hidden;padding:clamp(96px,13svh,130px) var(--pad) 0;background:radial-gradient(70% 60% at 42% 60%,var(--tint) 0,transparent 70%)}
-.apart h2{position:relative;z-index:2;max-width:13ch;font-size:clamp(2.4rem,4.6vw,4.6rem)}
-.apart canvas{position:absolute;left:-1vw;top:58%;height:min(88svh,56vw);width:auto;max-width:none;aspect-ratio:1280/1024;transform:translateY(-50%)}
-.apart-list{position:absolute;right:var(--pad);top:58%;height:min(88svh,56vw);width:23vw;transform:translateY(-50%)}
-.apart-list li{position:absolute;opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*18px))}
-.apart-list li:nth-child(1){top:17%}
-.apart-list li:nth-child(2){top:43%}
-.apart-list li:nth-child(3){top:69%}
-.apart-list h3{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+/* ------------------------------------- three glass panes, pulled apart by the scroll */
+/* --p fans the panes out (0 to 1); --s is how far the simulator has slurred them (app.js). */
+.apart{height:240vh}
+.apart-stage{position:sticky;top:0;height:100svh;min-height:620px;overflow:hidden;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(1.5rem,4vw,4rem);padding:clamp(96px,13svh,130px) var(--pad) clamp(28px,5svh,56px);
+  background:radial-gradient(40% 50% at 72% 46%,rgb(255 106 31/.16) 0,transparent 70%),radial-gradient(45% 55% at 62% 64%,rgb(36 72 224/.18) 0,transparent 72%),var(--paper)}
+.apart h2{max-width:13ch;font-size:clamp(2.3rem,4.2vw,4.2rem);margin-bottom:clamp(1.5rem,3vw,2.5rem)}
+.apart-list{display:grid;gap:clamp(.9rem,1.8vw,1.4rem);max-width:40ch}
+.apart-list h3{display:flex;align-items:center;gap:12px;margin-bottom:4px;font-size:clamp(1.25rem,1.8vw,1.6rem)}
 .apart-list h3::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--voice)}
-.apart-list li:nth-child(2) h3::before{background:#5b86ff}
-.apart-list li:nth-child(3) h3::before{background:var(--blue-deep)}
-.apart-list p{font-size:1.0625rem;line-height:1.5;color:var(--mute)}
-.apart-note{position:absolute;right:var(--pad);width:23vw;top:clamp(96px,13svh,130px);font-size:.9375rem;color:var(--mute)}
+.apart-list li:nth-child(2) h3::before{background:var(--blue)}
+.apart-list li:nth-child(3) h3::before{background:var(--night)}
+.apart-list p{font-size:1rem;line-height:1.5;color:var(--mute)}
+.apart-state{display:flex;align-items:center;gap:12px;margin-top:clamp(1.25rem,2.5vw,2rem);font:500 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.apart-state i{position:relative;width:96px;height:4px;border-radius:9px;background:var(--rule);overflow:hidden}
+.apart-state i::after{content:"";position:absolute;inset:0;background:var(--voice);transform-origin:left;transform:scaleX(var(--s,0))}
+.panes{position:relative;width:100%;height:min(64svh,560px);perspective:1600px;perspective-origin:50% 30%}
+.pane{--z:0;--w:min(100%,560px);position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:8/5;translate:-50% -50%;border-radius:22px;
+  transform:rotateX(56deg) rotateZ(-32deg) translateZ(calc(var(--z)*var(--p,1)*1px));
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge),0 40px 70px -30px rgb(10 17 48/.45)}
+.pane span{position:absolute;left:18px;bottom:14px;font:600 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.pane svg{position:absolute;left:4%;top:6%;width:92%;height:80%;overflow:visible}
+.pane-pitch{--z:150;background:linear-gradient(160deg,rgb(255 255 255/.5),var(--g-orange))}
+.pane-res{--z:0;background:linear-gradient(160deg,rgb(255 255 255/.4),var(--g-blue))}
+.pane-breath{--z:-150;background:linear-gradient(160deg,rgb(255 255 255/.25),var(--g-night));color:#fff}
+.pp{fill:none;stroke:var(--voice);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+#paneRes{filter:blur(calc(var(--s,0)*3px))}
+#paneRes rect{fill:var(--blue);transform-box:fill-box;transform-origin:bottom}
+#paneBreath circle{fill:#fff;opacity:clamp(0,calc(var(--s,0)*1.1 + .25 - var(--k)*.9),.9)}
 
 /* -------------------------------------------------------------- results */
 .results{padding:var(--gap) var(--pad);background:var(--lift)}
@@ -238,7 +254,7 @@ html:lang(zh) .what-p{max-width:22em;letter-spacing:0;line-height:1.4}
 /* ------------------------------------- use: a deck of cards that stack as you scroll */
 .use{padding:var(--gap) var(--pad);background:var(--grid)}
 .use>h2{margin-bottom:clamp(2.5rem,5vw,4.75rem);max-width:14ch}
-.use-item{position:sticky;top:calc(88px + var(--i,0)*16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(76svh,660px);margin-bottom:clamp(1.25rem,2vw,1.75rem);border-radius:var(--big);overflow:hidden;background:var(--lift);box-shadow:0 30px 80px -42px rgb(20 40 130/.4);transform-origin:50% 0;transform:scale(var(--shrink,1))}
+.use-item{position:sticky;top:calc(116px + var(--i,0)*34px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(calc(100svh - 200px),640px);margin-bottom:clamp(3rem,7vw,6rem);border-radius:var(--big);overflow:hidden;background:var(--lift);box-shadow:0 30px 80px -42px rgb(20 40 130/.4);transform-origin:50% 0;transform:scale(var(--shrink,1))}
 .use-item:nth-of-type(2){--i:1}
 .use-item:nth-of-type(3){--i:2}
 .use-item::after{content:"";position:absolute;inset:0;background:var(--night);opacity:calc((1 - var(--shrink,1))*4);pointer-events:none}
@@ -253,6 +269,8 @@ html:lang(zh) .what-p{max-width:22em;letter-spacing:0;line-height:1.4}
 .use-demo .use-pic{background:var(--haze)}
 .use-ext .use-pic{background:var(--blue)}
 .use-app .use-pic{background:var(--amber)}
+.use-pic{position:relative}
+.use-pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgb(255 255 255/.35),transparent 38%);box-shadow:var(--glass-edge)}
 .use-pic img{width:100%;border-radius:16px 16px 0 0;box-shadow:0 24px 60px -24px rgb(10 17 48/.5)}
 .use-ext .use-pic img{width:min(100%,360px);aspect-ratio:1000/1100;object-fit:cover;object-position:top}
 .status{display:flex;align-items:center;gap:10px;font-size:.9688rem;font-weight:600}
@@ -274,16 +292,6 @@ code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
 .phones img:nth-child(3){translate:0 24%}
 
 /* live captions, shown only when a model answers */
-.live{margin:0 var(--pad) var(--gap);padding:clamp(1.625rem,4vw,4rem);border-radius:var(--big);background:var(--blue);color:#fff;display:grid;gap:18px}
-.live-bar{display:flex;align-items:center;gap:18px}
-.live-bar .is-rec{background:var(--voice)}
-.live-meter{flex:1;height:8px;border-radius:9px;background:rgb(255 255 255/.25);overflow:hidden}
-.live-meter div{height:100%;width:0;background:#fff}
-.live-out{min-height:120px;max-height:340px;overflow-y:auto;padding:18px 20px;border-radius:14px;background:var(--blue-deep);font-size:clamp(1.25rem,2.2vw,1.75rem);font-weight:600}
-.live__line{margin-bottom:8px}
-.live__line.is-pending{opacity:.7;font-weight:400}
-.live__line.is-err{font-size:1.0625rem;font-weight:400}
-.live-err:empty{display:none}
 
 /* ----------------------------------------------------------------- code */
 .code{padding:var(--gap) var(--pad);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(1.75rem,5vw,5.5rem);align-items:center}
@@ -358,7 +366,7 @@ pre mark{display:inline-block;min-width:calc(100% + 2*var(--in));margin:0 calc(-
   /* the orbit turns with the scroll, never on its own */
   .orbit{animation:spin linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
   /* the section under the night card falls back and blurs as the card covers it */
-  .what>:not(.tone),.tone>*{animation:recede linear both;animation-timeline:--hear;animation-range:entry 0% entry 100%}
+  .what>:not(.tone),.tone>*{animation:recede linear both;animation-timeline:--hear;animation-range:entry 85% contain 20%}
   /* the card grows from an inset rounded card to the full screen */
   .hear-card::before{animation:grow linear both;animation-timeline:--hear;animation-range:entry 20% contain 12%}
   .hear-card>:is(.label,h2){animation:fade-up linear both;animation-timeline:--hear;animation-range:contain 6% contain 18%}
@@ -380,7 +388,7 @@ pre mark{display:inline-block;min-width:calc(100% + 2*var(--in));margin:0 calc(-
 @property --spin{syntax:"<angle>";inherits:true;initial-value:0deg}
 main{timeline-scope:--hear}   /* lets the section above the night card follow its timeline */
 @keyframes spin{from{--spin:-40deg}to{--spin:70deg}}
-@keyframes recede{to{opacity:.15;filter:blur(10px);scale:.95}}
+@keyframes recede{to{opacity:.3;filter:blur(6px);scale:.96}}
 @keyframes grow{from{transform:translateY(12vh) scale(.88,.86);border-radius:calc(var(--big)*1.8)}to{transform:none;border-radius:0}}
 @keyframes fade-up{from{opacity:0;translate:0 40px}}
 @keyframes pop{0%{opacity:0;scale:.3;translate:0 30px}70%{opacity:1;scale:1.1;translate:0 -4px}100%{scale:1;translate:none}}
@@ -440,7 +448,9 @@ main{timeline-scope:--hear}   /* lets the section above the night card follow it
   .hear{margin-top:0;height:auto}
   .hear-pin{position:relative;height:auto}
   .apart{height:auto}
-  .apart-stage{position:relative}
+  .apart-stage{position:relative;height:auto;grid-template-columns:minmax(0,1fr)}
+  .panes{height:min(80vw,380px)}
+  .use-item{position:relative;top:auto;grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-transparency:reduce){
   .nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -449,3 +459,59 @@ main{timeline-scope:--hear}   /* lets the section above the night card follow it
   :root{--mute:#2c3459;--rule:#8f9abf}
   .heard dt,.console-note,.label-dark{color:#fff}
 }
+
+/* --------------------------------------------- coloured glass, used across the page */
+.nav,.nav.is-solid{background:var(--g-clear);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge),0 10px 30px -18px rgb(10 17 48/.35)}
+.btn-quiet{background:var(--g-clear);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge),inset 0 0 0 1.5px var(--rule)}
+.levels button:not([aria-pressed="true"]){background:linear-gradient(160deg,#323a63,#1c2449);color:#fff;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:inset 0 1px 0 rgb(255 255 255/.4),inset 0 0 0 1px rgb(255 255 255/.18)}
+.levels button[aria-pressed="true"]{box-shadow:inset 0 1px 0 rgb(255 255 255/.6),0 8px 24px -8px rgb(255 106 31/.7)}
+
+/* the liquid cursor: a small drop of glass that stretches as it moves (glass.js) */
+html.has-drop,html.has-drop *{cursor:none}
+html.has-drop :is(input,textarea,select,[contenteditable]){cursor:auto}
+.drop-cursor{position:fixed;left:0;top:0;z-index:100;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(circle at 34% 28%,rgb(255 255 255/.7),rgb(255 255 255/.08) 42%,var(--tint-c,rgb(36 72 224/.2)) 100%);
+  -webkit-backdrop-filter:blur(1.5px) saturate(1.8);backdrop-filter:blur(1.5px) saturate(1.8);
+  box-shadow:inset 0 1px 1px rgb(255 255 255/.9),inset 0 -2px 4px rgb(10 17 48/.18),inset 0 0 0 1px rgb(255 255 255/.5),0 6px 16px -4px rgb(10 17 48/.35)}
+.drop-cursor.is-bent{backdrop-filter:url(#ovDrop) saturate(1.8)}
+.drop-cursor.is-on{opacity:1}
+.drop-cursor.is-hover{--tint-c:rgb(255 106 31/.34)}
+@media(prefers-reduced-transparency:reduce){
+  .nav,.btn-quiet,.levels button,.pane{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .nav{background:var(--paper)}
+}
+
+/* ------------------------------------------------------------- contact page */
+.contact{position:relative;isolation:isolate;min-height:100svh;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:clamp(2rem,6vw,6rem);align-items:start;padding:clamp(130px,18svh,180px) var(--pad) clamp(4rem,8vw,7rem);overflow:hidden}
+.contact-glow{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.contact-glow i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
+.contact-glow i:nth-child(1){width:34vw;aspect-ratio:1;right:6vw;top:10svh;background:var(--voice)}
+.contact-glow i:nth-child(2){width:30vw;aspect-ratio:1;right:28vw;top:42svh;background:var(--blue)}
+.contact-glow i:nth-child(3){width:22vw;aspect-ratio:1;right:2vw;top:62svh;background:var(--amber)}
+.contact h1{font-size:clamp(3rem,7vw,6.5rem);line-height:.95;letter-spacing:-.05em;margin-bottom:clamp(1.25rem,2.5vw,2rem)}
+html:lang(zh) .contact h1{letter-spacing:0;line-height:1.1}
+.contact-intro p{max-width:40ch;color:var(--mute)}
+.contact-intro .contact-privacy{margin-top:22px;padding-left:16px;border-left:3px solid var(--voice);font-size:1rem}
+.contact-card{display:grid;gap:20px;padding:clamp(1.5rem,3.5vw,2.75rem);border-radius:var(--big);background:linear-gradient(150deg,rgb(255 255 255/.66),rgb(255 255 255/.32));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:var(--glass-edge),0 40px 90px -40px rgb(10 17 48/.45)}
+.field{display:grid;gap:8px;scroll-margin-top:130px}
+.field label{font-weight:600;font-size:1rem}
+.field :is(input,select,textarea){width:100%;min-height:52px;padding:12px 16px;border:0;border-radius:14px;font:inherit;font-size:1.0625rem;color:var(--ink);background:rgb(255 255 255/.7);box-shadow:inset 0 0 0 1.5px rgb(13 22 54/.14),inset 0 1px 0 #fff;transition:box-shadow .2s,background-color .2s}
+.field textarea{resize:vertical;min-height:170px;line-height:1.5}
+.field :is(input,select,textarea):hover{box-shadow:inset 0 0 0 1.5px rgb(13 22 54/.3),inset 0 1px 0 #fff}
+.field :is(input,select,textarea):focus-visible{outline:none;background:#fff;box-shadow:inset 0 0 0 2px var(--blue),0 0 0 5px rgb(36 72 224/.16)}
+.field [aria-invalid="true"]{box-shadow:inset 0 0 0 2px #c2410c}
+.field-hint{display:flex;justify-content:space-between;gap:16px;font-size:.9375rem;color:var(--mute)}
+.field-hint .count{flex:none;font:500 .8125rem/1.6 var(--mono);font-variant-numeric:tabular-nums}
+.field-err{font-size:.9375rem;font-weight:600;color:#b4380a}
+.trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.contact-card .btn-ink{justify-self:start;min-width:12rem}
+.contact-card .btn:disabled{opacity:.6;transform:none;cursor:progress}
+.contact-status{min-height:1.6em;font-weight:600}
+.contact-status[data-tone="ok"]{color:#0b6b3c}
+.contact-status:is([data-tone="bad"],[data-tone="down"]){color:#b4380a}
+.contact-card #cGh{justify-self:start}
+.contact-foot{padding:28px var(--pad);border-top:1px solid var(--rule);font-size:.9375rem;color:var(--mute)}
+.nav-links a[aria-current="page"]{color:var(--ink);text-decoration:underline;text-underline-offset:.35em}
+@media(max-width:860px){.contact{grid-template-columns:minmax(0,1fr)}.contact-glow i{width:70vw!important}}
+@media(max-width:860px){.panes{margin-top:1.5rem;height:min(92vw,420px)}.pane{--w:min(74%,400px)}.pane-pitch{--z:80}.pane-breath{--z:-80}}
+

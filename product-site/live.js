@@ -8,8 +8,9 @@
  *   ?api=                                    clears it
  *
  * The chosen address is kept in localStorage so a visitor does not have to
- * paste it again. If nothing is set, or the address does not answer, the whole
- * section hides itself rather than offering a button that cannot work.
+ * paste it again. With nothing set, a local preview talks to the API on its
+ * default port, and the public site uses PUBLIC_API once a hosted server exists.
+ * try.js checks the server and only then calls OV.enableLive().
  *
  * Capture is raw Web Audio and the WAV is built here, because the server
  * decodes with soundfile, which cannot read MediaRecorder's webm/opus. Audio is
@@ -27,6 +28,8 @@ const SILENCE_MS = 420;
 const MIN_SEGMENT_S = 0.8;
 const MAX_SEGMENT_S = 4;
 const KEY = "ownvoice.api";
+const PUBLIC_API = "";           // hosted model server, once there is one
+const LOCAL_API = "http://127.0.0.1:7860";
 
 /* ngrok's free tier answers browser-looking requests with an HTML warning page
    instead of the API. This header opts out of it. Harmless on any other host. */
@@ -41,7 +44,8 @@ function resolveApi() {
     try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {}
     return v || null;
   }
-  try { return localStorage.getItem(KEY); } catch (e) { return null; }
+  try { const v = localStorage.getItem(KEY); if (v) return v; } catch (e) {}
+  return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? LOCAL_API : (PUBLIC_API || null);
 }
 
 const API = resolveApi();
@@ -105,7 +109,7 @@ async function loadModels() {
   } catch (e) { return; }
   if (!MODELS.length) return;
   fillPickers();
-  $("liveModels").style.display = "flex";
+  $("liveModels").hidden = false;
   window.addEventListener("ownvoice:lang", fillPickers);
 }
 
@@ -241,21 +245,11 @@ function stop() {
   $("liveBtn").classList.remove("is-rec");
 }
 
-/* Only reveal the section if a model is actually answering. A dead button is
-   worse than no button on a page people are deciding whether to trust. */
-async function init() {
-  const section = $("live");
-  if (!API) return;
-  try {
-    const r = await fetch(API + "/health", { cache: "no-store", headers: HDRS });
-    if (!(r.headers.get("content-type") || "").includes("json")) return;
-    if (!r.ok) return;
-  } catch (e) { return; }
-
-  section.hidden = false;
+/* Called by try.js once /health has answered, so the button is never dead. */
+async function enableLive() {
   await loadModels();
   $("liveBtn").addEventListener("click", () => (recording ? stop() : start()));
   window.addEventListener("beforeunload", () => { if (recording) stop(); });
 }
 
-init();
+window.OV = { API, HDRS, encodeWav, downsample, enableLive };

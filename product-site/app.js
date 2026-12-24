@@ -1,45 +1,10 @@
-/* Homepage behaviour: listening levels, tone tiles, exploded view, results plot, card deck.
+/* Homepage behaviour: listening levels, tone tiles, glass panes, results plot, card deck.
    Everything here is static. The transcripts are recorded output of Whisper small
    and OwnVoice (runs/asr_v1) on these four clips; nothing is computed live. */
 (() => {
 const $ = (id) => document.getElementById(id);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const small = innerWidth < 760;
-const saveData = navigator.connection?.saveData;
-
-/* A pre-rendered image sequence drawn to one canvas; it paints only on change. */
-function sequence(canvas, dir, count) {
-  const ctx = canvas.getContext("2d");
-  // shortcut: sized once at load, so a phone holds small frames; a window enlarged later looks softer until reload.
-  const width = Math.min(canvas.width, small ? 900 : Math.ceil(canvas.clientWidth * devicePixelRatio) || canvas.width);
-  canvas.height = Math.round(canvas.height * width / canvas.width);
-  canvas.width = width;
-  const frames = [];
-  let want = -1, shown = -1;
-  const show = (i) => {
-    want = i;
-    // Until a frame has loaded, use the nearest one that has.
-    let best = -1;
-    for (let k = 0; k < count; k++) if (frames[k] && (best < 0 || Math.abs(k - i) < Math.abs(best - i))) best = k;
-    if (best < 0 || best === shown) return;
-    shown = best;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(frames[best], 0, 0, canvas.width, canvas.height);
-  };
-  const load = async (order) => {
-    const one = async (k) => {
-      try {
-        // Decoded here, off the main thread, so drawing a frame later is only a copy.
-        const res = await fetch(`${dir}/${String(k).padStart(2, "0")}.webp`);
-        frames[k] = await createImageBitmap(await res.blob(), { resizeWidth: width, resizeQuality: "high" });
-      } catch (e) { return; }   // a missing frame falls back to its neighbour
-      if (want >= 0) show(want);
-    };
-    const queue = [...order];
-    await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await one(queue.shift()); }));
-  };
-  return { show, load };
-}
 
 /* --------------------------------------- listening: four levels of slurring */
 const REF = "與地主做良性的溝通";
@@ -139,26 +104,41 @@ $("flatBtn").addEventListener("click", () => {
   applyI18n();
 });
 
-/* ---------------------------------------------- exploded view, by scrolling */
-const APART_FRAMES = 32;
-const apart = $("apart"), layers = sequence($("apartCanvas"), "/img/apart", APART_FRAMES);
-const labels = [...document.querySelectorAll(".apart-list li")];
+/* ----------------------------- three glass panes: pull the voice apart, then slur it */
+/* The pitch line follows the tones of the sentence above (與地主做良性的溝通). Scrolling
+   first fans the panes apart, then lets the simulator flatten, blur and breathe on them. */
+const apart = $("apart"), NS = "http://www.w3.org/2000/svg";
 const clamp = (x) => Math.min(1, Math.max(0, x));
+const SENT_TONES = [3, 4, 3, 4, 2, 4, 0, 1, 1];
+const SHAPE = { 0: [0.45, 0.4], 1: [0.78, 0.78], 2: [0.42, 0.8], 3: [0.4, 0.15, 0.5], 4: [0.85, 0.2] };
+const pitch = SENT_TONES.flatMap((t, i) => {
+  const pts = SHAPE[t], w = 380 / SENT_TONES.length;
+  return pts.map((v, k) => [10 + w * i + (w * 0.8 * k) / (pts.length - 1), 225 - v * 200]);
+});
+const meanY = pitch.reduce((m, [, y]) => m + y, 0) / pitch.length;
+const svgEl = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const pitchPath = svgEl("path", { class: "pp" });
+$("panePitch").append(pitchPath);
+const bars = Array.from({ length: 34 }, (_, i) => {
+  const h = 40 + 150 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.19));
+  return $("paneRes").appendChild(svgEl("rect", { x: 14 + i * 11.2, y: 230 - h, width: 7, height: h, rx: 3.5 }));
+});
+for (let i = 0; i < 90; i++) {
+  const c = svgEl("circle", { cx: ((i * 0.618034) % 1) * 390 + 5, cy: ((i * 0.754878) % 1) * 230 + 10, r: 2.2 + (i % 3) });
+  c.style.setProperty("--k", (i / 90).toFixed(3));
+  $("paneBreath").append(c);
+}
+function slur(s) {
+  pitchPath.setAttribute("d", pitch.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + (y + (meanY - y) * s * 0.88).toFixed(1)).join(""));
+  bars.forEach((r) => r.style.transform = `scaleY(${1 - s * 0.5})`);
+  apart.style.setProperty("--s", s.toFixed(3));
+}
 function scrub() {
   const box = apart.getBoundingClientRect(), run = box.height - innerHeight;
   const p = still || run <= 0 ? 1 : clamp(-box.top / run);
-  layers.show(Math.round(clamp((p - 0.08) / 0.62) * (APART_FRAMES - 1)));
-  labels.forEach((li, i) => li.style.setProperty("--o", still ? 1 : clamp((p - 0.34 - i * 0.12) / 0.12)));
+  apart.style.setProperty("--p", clamp(p / 0.4).toFixed(3));
+  slur(still ? 0.6 : clamp((p - 0.5) / 0.4));
 }
-new IntersectionObserver(([e], io) => {
-  if (!e.isIntersecting) return;
-  io.disconnect();
-  scrub();
-  const last = APART_FRAMES - 1, all = Array.from({ length: APART_FRAMES }, (_, k) => k);
-  if (still) return layers.load([last]);
-  const coarse = (k) => k % 4 === 0 || k === last;
-  layers.load(all.filter(coarse)).then(() => saveData || layers.load(all.filter((k) => !coarse(k))));
-}, { rootMargin: "700px" }).observe(apart);
 
 /* ------------------------------- the use cards shrink as the next one covers them */
 const cards = [...document.querySelectorAll(".use-item")];

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>OwnVoice: captions for speech that is hard to understand</title>
+<meta name="description" content="OwnVoice turns unclear Mandarin speech into captions people can read. Free, with public source code, and tested on recordings from 21 patients." />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#f6f7fb" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/build.css" />
+<link rel="stylesheet" href="/try.css" />
+<script>
+/* the page is put together on screen by build.js; without motion (or without scripts) it is simply there */
+try { if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("bt"); } catch (e) {}
+</script>
+</head>
+<!-- data-b says how the builder puts each element on the page:
+     line = drawn with a pen, box = dragged out as a gray placeholder and styled after,
+     text = typed, path = traced, fill = a section background poured in. -->
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="nav">
+  <div class="frame nav-in">
+    <a class="brand" href="#top" data-b="text">OwnVoice</a>
+    <nav class="links" aria-label="Main">
+      <a href="#tones" data-b="text" data-i18n="nav.what">What it is</a>
+      <a href="#results" data-b="text" data-i18n="nav.results">Results</a>
+      <a href="#try" data-b="text" data-i18n="lab.try">Try it</a>
+      <a href="#use" data-b="text" data-i18n="nav.use">Use it</a>
+      <a href="#faq" data-b="text" data-i18n="nav.faq">Questions</a>
+      <a href="/contact.html" data-b="text" data-i18n="nav.contact">Contact</a>
+    </nav>
+    <button id="langBtn" class="lang" type="button" data-b="text" aria-label="Switch to Chinese">中文</button>
+    <a class="btn btn-ink btn-sm" data-b="box" href="#try" data-i18n="nav.demo">Live demo</a>
+  </div>
+  <i class="rule" data-b="line"></i>
+</header>
+
+<main id="main">
+
+<section class="s hero" id="top" aria-labelledby="heroTitle">
+  <div class="frame hero-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i><i class="vl vl-m" data-b="line"></i>
+    <div class="hero-copy">
+      <h1 id="heroTitle" data-b="text" data-i18n="bp.h1">Captions for speech that is hard to understand</h1>
+      <p class="lede" data-b="text" data-i18n="hero.lede">A stroke, Parkinson’s disease and many other conditions can slur speech until people and phones stop understanding it. OwnVoice is a speech recognizer trained on that kind of speech. It writes down what was said.</p>
+      <div class="ctas">
+        <a class="btn btn-ink" data-b="box" href="#try" data-i18n="hero.cta">Try the live demo</a>
+        <a class="btn btn-line" data-b="box" href="#listen" data-i18n="hero.more">Listen to an example</a>
+      </div>
+    </div>
+    <div class="cap" data-b="box">
+      <div class="cap-top">
+        <button class="play" id="heroPlay" type="button" data-b="box" aria-label="Play a slurred sentence" data-i18n-aria="hero.play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg>
+        </button>
+        <p class="cap-lab" data-b="text" data-i18n="bp.capLab">Severe slurring, one sentence</p>
+      </div>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+      <dl class="rows">
+        <div><dt data-b="text" data-i18n="hear.said">What was said</dt><dd data-b="text" lang="zh-TW">與地主做良性的溝通</dd></div>
+        <div><dt data-b="text" data-i18n="hear.base">Whisper hears</dt><dd data-b="text" lang="zh-TW">與地主做人<em>心</em>的<em>構同</em></dd></div>
+        <div><dt data-b="text" data-i18n="hear.ours">OwnVoice hears</dt><dd data-b="text" lang="zh-TW">與地主做<em>人</em>性的溝通</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="s stats" aria-label="Results in numbers">
+  <i class="rule" data-b="line"></i>
+  <div class="frame stats-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <i class="vl vl-q1" data-b="line"></i><i class="vl vl-q2" data-b="line"></i><i class="vl vl-q3" data-b="line"></i>
+    <p class="stat"><b data-b="text">21</b><span data-b="text" data-i18n="bp.s1">Mandarin-speaking patients, each tested by a model that had never heard them</span></p>
+    <p class="stat"><b data-b="text">75</b><span data-b="text" data-i18n="res.big1">errors per 100 characters, Whisper</span></p>
+    <p class="stat stat-own"><b data-b="text">16</b><span data-b="text" data-i18n="res.big2">errors per 100 characters, OwnVoice</span></p>
+    <p class="stat"><b data-b="text">0.6%</b><span data-b="text" data-i18n="bp.s4">of syllables heard with the wrong tone, down from 10.1%</span></p>
+  </div>
+  <i class="rule" data-b="line"></i>
+</section>
+
+<section class="s tones" id="tones" aria-labelledby="toneTitle">
+  <div class="frame tones-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">01</b> <span data-b="text" data-i18n="lab.what">What it is</span></p>
+      <h2 id="toneTitle" data-b="text" data-i18n="tone.h2">Why pitch matters in Mandarin</h2>
+      <p data-b="text" data-i18n="bp.toneP">In Mandarin, one syllable can mean four different words depending on its pitch. Many speech conditions flatten pitch, so these four start to sound alike. OwnVoice was trained to tell them apart anyway.</p>
+    </div>
+    <div class="cards4">
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">媽</b><i data-b="text">mā</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 14H294"/></svg><span data-b="text" data-i18n="tone.1">mother</span></div>
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">麻</b><i data-b="text">má</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 54C100 56 190 40 294 12"/></svg><span data-b="text" data-i18n="tone.2">hemp</span></div>
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">馬</b><i data-b="text">mǎ</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 66C70 92 130 100 170 88S250 50 294 32"/></svg><span data-b="text" data-i18n="tone.3">horse</span></div>
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">罵</b><i data-b="text">mà</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 10C110 16 200 50 294 92"/></svg><span data-b="text" data-i18n="tone.4">to scold</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="s night" id="listen" data-b="fill" aria-labelledby="hearTitle">
+  <div class="frame night-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">02</b> <span data-b="text" data-i18n="lab.hear">Listen</span></p>
+      <h2 id="hearTitle" data-b="text" data-i18n="hear.h2">One sentence, four levels of slurring</h2>
+    </div>
+    <div class="levels" role="group" aria-label="Pick how hard the speech is to follow" data-i18n-aria="hear.pick">
+      <button type="button" data-b="box" data-level="0" aria-pressed="true" data-i18n="hear.0">Clear</button>
+      <button type="button" data-b="box" data-level="1" aria-pressed="false" data-i18n="hear.1">Mild</button>
+      <button type="button" data-b="box" data-level="2" aria-pressed="false" data-i18n="hear.2">Moderate</button>
+      <button type="button" data-b="box" data-level="3" aria-pressed="false" data-i18n="hear.3">Severe</button>
+    </div>
+    <div class="console">
+      <button class="play play-big" id="playBtn" type="button" data-b="box" aria-label="Play this sentence">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg>
+      </button>
+      <dl class="rows rows-big" aria-live="polite">
+        <div><dt data-b="text" data-i18n="hear.said">What was said</dt><dd data-b="text" lang="zh-TW">與地主做良性的溝通</dd></div>
+        <div><dt data-b="text" data-i18n="hear.base">Whisper hears</dt><dd data-b="text" id="baseText" lang="zh-TW">與地主做人性的溝通</dd></div>
+        <div><dt data-b="text" data-i18n="hear.ours">OwnVoice hears</dt><dd data-b="text" id="ownText" lang="zh-TW">與地主做人性的溝通</dd></div>
+      </dl>
+    </div>
+    <p class="note" id="hearNote" data-b="text"></p>
+  </div>
+  <audio id="player" preload="none"></audio>
+</section>
+
+<section class="s results" id="results" aria-labelledby="resTitle">
+  <div class="frame results-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">03</b> <span data-b="text" data-i18n="lab.res">Results</span></p>
+      <h2 id="resTitle" data-b="text" data-i18n="res.h2">Fewer errors for all 21 Mandarin-speaking patients</h2>
+      <p data-b="text" data-i18n="bp.resP">Each pair of bars is one patient. The pale bar is how many errors Whisper made per 100 characters. The blue bar is OwnVoice, listening to someone it had never heard.</p>
+    </div>
+    <figure class="chart">
+      <div class="plot" id="plot" role="img" aria-label="Errors per 100 characters for 21 patients. Whisper averages 75, OwnVoice averages 16, and every patient improved." data-i18n-aria="res.alt"></div>
+      <i class="axis" data-b="line"></i>
+      <figcaption>
+        <span class="key key-base" data-b="text" data-i18n="res.kBase">Whisper, average 75</span>
+        <span class="key key-own" data-b="text" data-i18n="res.kOwn">OwnVoice, average 16</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="s try" id="try" aria-labelledby="tryTitle">
+  <i class="rule" data-b="line"></i>
+  <div class="frame try-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="try-body">
+  <p class="label"><b data-b="box">04</b> <span data-b="text" data-i18n="lab.try">Try it</span></p>
+  <h2 id="tryTitle" data-b="text" data-i18n="try.h2">Everything the model does, in your browser</h2>
+  <p class="try-server" id="tryServer" role="status" data-state="checking" data-i18n="try.checking">Looking for the model server…</p>
+
+  <div class="try-tabs" data-b="box" role="tablist" aria-label="Demos">
+    <button type="button" role="tab" id="tabSim" aria-controls="panSim" aria-selected="true" data-i18n="try.t1">Dysarthria simulator</button>
+    <button type="button" role="tab" id="tabFile" aria-controls="panFile" aria-selected="false" tabindex="-1" data-i18n="try.t2">Transcribe a file</button>
+    <button type="button" role="tab" id="tabLive" aria-controls="panLive" aria-selected="false" tabindex="-1" data-i18n="try.t3">Live captions</button>
+  </div>
+
+  <div class="try-panel" data-b="box" role="tabpanel" id="panSim" aria-labelledby="tabSim">
+    <p data-i18n="try.simP">Take a clear recording and hear how it changes as dysarthria gets more severe. This is the same simulator we used to make training data.</p>
+    <div class="try-row">
+      <span class="try-k" data-i18n="try.src">Recording</span>
+      <div class="seg" role="radiogroup" id="simSrc">
+        <button type="button" role="radio" aria-checked="true" data-v="zh" data-i18n="try.srcZh">Mandarin sample</button>
+        <button type="button" role="radio" aria-checked="false" data-v="en" data-i18n="try.srcEn">English sample</button>
+        <label class="seg-file"><input type="file" id="simFile" accept="audio/*" /><span data-i18n="try.own">Your own file</span></label>
+      </div>
+    </div>
+    <div class="try-row">
+      <span class="try-k" data-i18n="try.sev">Severity</span>
+      <div class="seg" role="radiogroup" id="simSev">
+        <button type="button" role="radio" aria-checked="false" data-v="mild" data-i18n="hear.1">Mild</button>
+        <button type="button" role="radio" aria-checked="true" data-v="moderate" data-i18n="hear.2">Moderate</button>
+        <button type="button" role="radio" aria-checked="false" data-v="severe" data-i18n="hear.3">Severe</button>
+      </div>
+    </div>
+    <div class="try-pair">
+      <figure><figcaption data-i18n="try.before">Before</figcaption><div class="wave"><button class="wave-play" type="button" data-i18n-aria="try.play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><canvas aria-hidden="true"></canvas><span class="wave-t">0:00</span><audio id="simIn" preload="metadata"></audio></div></figure>
+      <figure><figcaption data-i18n="try.after">After the simulator</figcaption><div class="wave"><button class="wave-play" type="button" data-i18n-aria="try.play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><canvas aria-hidden="true"></canvas><span class="wave-t">0:00</span><audio id="simOut" preload="metadata"></audio></div></figure>
+    </div>
+    <p class="try-msg" id="simMsg" role="status"></p>
+    <button class="btn btn-ink" type="button" id="simSend" data-i18n="try.toFile">Transcribe this clip</button>
+  </div>
+
+  <div class="try-panel" role="tabpanel" id="panFile" aria-labelledby="tabFile" hidden>
+    <p data-i18n="try.fileP">Give it a recording and see what our model hears next to stock Whisper. Add what was actually said and it scores both.</p>
+    <div class="try-row">
+      <label class="seg-file seg-file-big"><input type="file" id="fileIn" accept="audio/*" /><span id="fileName" data-i18n="try.pick">Choose an audio file</span></label>
+      <div class="seg" role="radiogroup" id="fileLang">
+        <button type="button" role="radio" aria-checked="true" data-v="zh" data-i18n="try.zh">Mandarin</button>
+        <button type="button" role="radio" aria-checked="false" data-v="en" data-i18n="try.en">English</button>
+      </div>
+    </div>
+    <label class="try-ref"><span data-i18n="try.ref">What was said (optional)</span><input type="text" id="fileRef" maxlength="200" autocomplete="off" /></label>
+    <button class="btn btn-ink" type="button" id="fileGo" data-i18n="try.go">Transcribe</button>
+    <p class="try-msg" id="fileMsg" role="status"></p>
+    <div class="try-res" id="fileRes" hidden>
+      <div class="res-card res-ours"><p class="res-k" data-i18n="try.ours">OwnVoice</p><p class="res-t" id="resOurs"></p><p class="res-s" id="resOursS"></p></div>
+      <div class="res-card"><p class="res-k" data-i18n="try.stock">Stock Whisper</p><p class="res-t" id="resBase"></p><p class="res-s" id="resBaseS"></p></div>
+    </div>
+  </div>
+
+  <div class="try-panel live" role="tabpanel" id="panLive" aria-labelledby="tabLive" hidden>
+    <p data-i18n="live.sub">Allow the microphone and speak Mandarin. Pause between sentences and each one shows up below.</p>
+    <div class="live-bar">
+      <button class="btn" id="liveBtn" type="button" data-i18n="live.btn">Start captions</button>
+      <div class="live-meter" aria-hidden="true"><div id="liveLevel"></div></div>
+    </div>
+    <div class="live-models" id="liveModels" hidden>
+      <label><span data-i18n="live.model">Model</span> <select id="liveModel"></select></label>
+      <label><span data-i18n="live.compare">Compare with</span> <select id="liveCompare"></select></label>
+    </div>
+    <p class="live-err" id="liveErr" role="alert"></p>
+    <div class="live-out" id="liveOut" aria-live="polite"></div>
+    <p class="try-fine" data-i18n="live.note">Your voice goes to the model, becomes text, and is then thrown away.</p>
+  </div>
+
+  <p class="try-off" id="tryOff" hidden><span data-i18n="try.off">The model server is asleep right now, so uploads and live captions are off. The simulator still plays our pre-made clips. You can also use the hosted demo:</span> <a href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="use.1b">Try the live demo</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="s use" id="use" aria-labelledby="useTitle">
+  <i class="rule" data-b="line"></i>
+  <div class="frame use-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">05</b> <span data-b="text" data-i18n="lab.use">Use it</span></p>
+      <h2 id="useTitle" data-b="text" data-i18n="use.h2">What is available, and what is not yet</h2>
+    </div>
+    <div class="cards3">
+      <article class="uc" data-b="box">
+        <p class="n" data-b="text">1/3</p>
+        <h3 data-b="text" data-i18n="use.1h">Live demo</h3>
+        <p class="status live" data-b="text" data-i18n="st.now">Working now</p>
+        <p data-b="text" data-i18n="use.1p">Upload a Mandarin recording and read the transcript. It runs on a free server that sleeps when idle and can take several minutes to wake. The audio is sent to that server, so please don’t upload anything private.</p>
+        <a class="btn btn-ink" data-b="box" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="use.1b">Try the live demo</a>
+      </article>
+      <article class="uc" data-b="box">
+        <p class="n" data-b="text">2/3</p>
+        <h3 data-b="text" data-i18n="use.2h">Chrome extension</h3>
+        <p class="status live" data-b="text" data-i18n="st.beta">Working, manual install</p>
+        <p data-b="text" data-i18n="use.2p">Shows captions of your microphone in a Chrome side panel. It can also caption a tab, such as a video call, but that mode has not been fully tested. The model runs on your own computer.</p>
+        <a class="btn btn-ink" data-b="box" href="/downloads/ownvoice-extension.zip" download data-i18n="ext.btn">Download the extension</a>
+      </article>
+      <article class="uc" data-b="box">
+        <p class="n" data-b="text">3/3</p>
+        <h3 data-b="text" data-i18n="use.3h">Phone app</h3>
+        <p class="status" data-b="text" data-i18n="st.design">Designed, not built yet</p>
+        <p data-b="text" data-i18n="use.3p">Made for talking face to face. Speak, then turn the phone around so the other person can read the last sentence in large type.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="s faq" id="faq" aria-labelledby="faqTitle">
+  <i class="rule" data-b="line"></i>
+  <div class="frame faq-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">06</b> <span data-b="text" data-i18n="lab.faq">Questions</span></p>
+      <h2 id="faqTitle" data-b="text" data-i18n="faq.h2">Questions people ask</h2>
+    </div>
+    <div class="qs">
+      <details><summary data-b="text" data-i18n="faq.q1">Does my voice leave my computer?</summary><p data-i18n="faq.a1">Not if you run the model yourself. The Chrome extension and the local model keep the audio on your computer, and there is no account. The online demo is the one exception, because it uses a shared server.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q2">Is OwnVoice a medical device?</summary><p data-i18n="faq.a2">No. It is a research project. Use it to help a conversation along, not for diagnosis or treatment.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q3">Does it work in English?</summary><p data-i18n="faq.a3">Partly. Across 8 English-speaking patients, errors per 100 characters fell from 50 to 36, a smaller gain than in Mandarin.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q4">What did the tests cover?</summary><p data-i18n="faq.a4">Short smart-home commands from research recordings of 21 Mandarin-speaking patients. Each person was tested by a model that had never heard them. The model you can download today is an earlier one; on these patients it averaged 57 errors per 100 characters.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q5">Does it cost anything?</summary><p data-i18n="faq.a5">No. It is free for noncommercial use under the PolyForm Noncommercial License.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="s foot" data-b="fill">
+  <div class="frame foot-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <h2 data-b="text" data-i18n="foot.h2">Running it privately</h2>
+    <p data-b="text" data-i18n="foot.p">Run the model on your own computer and the audio never leaves it. There is no account. The online demo is the one exception, because it uses a shared server.</p>
+    <div class="ctas">
+      <a class="btn btn-voice" data-b="box" href="#try" data-i18n="hero.cta">Try the live demo</a>
+      <a class="btn btn-line-dark" data-b="box" href="https://github.com/andrewshih0407/ownvoice" rel="noopener" data-i18n="code.gh">Source on GitHub</a>
+    </div>
+    <p class="count" id="btCount" aria-live="polite"></p>
+    <p class="legal"><span data-b="text" data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><span data-b="text" data-i18n="foot.med">A research project, not a medical device</span></p>
+  </div>
+</footer>
+
+<script src="/i18n.js"></script>
+<script src="/live.js"></script>
+<script src="/try.js"></script>
+<script src="/buildpage.js"></script>
+<script src="/build.js"></script>
+</body>
+</html>

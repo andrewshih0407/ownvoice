@@ -261,6 +261,23 @@ function field() {
   kick();
 }
 
+/* --------------------------------------------------------- in the news strip */
+/* the row is doubled so it can loop; the copy is hidden from keyboards and screen readers */
+function press() {
+  const box = $("#press"), row = $(".press-row"), btn = $("#pressBtn");
+  if (!moving || !box) return;
+  const twin = row.cloneNode(true);
+  twin.setAttribute("aria-hidden", "true");
+  twin.querySelectorAll("a").forEach((a) => { a.tabIndex = -1; });
+  row.after(twin);
+  box.classList.add("is-moving");
+  btn.hidden = false;
+  btn.addEventListener("click", () => {
+    btn.dataset.i18n = box.classList.toggle("is-paused") ? "press.play" : "press.pause";
+    btn.textContent = window.T(btn.dataset.i18n);
+  });
+}
+
 /* ------------------------------------------------------------------ start */
 buildHeadline();
 buildTiles();
@@ -275,6 +292,7 @@ if (moving) {
   });
 }
 opening();
+press();
 field();
 
 // a new language rewrites the text: rebuild what was split

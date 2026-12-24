@@ -54,6 +54,7 @@ try {
     <a href="#results" data-i18n="nav.results">Results</a>
     <a href="#try" data-i18n="lab.try">Try it</a>
     <a href="#use" data-i18n="nav.use">Use it</a>
+    <a class="nav-wide" href="#recognition" data-i18n="nav.rec">Recognition</a>
     <a href="#faq" data-i18n="nav.faq">Questions</a>
     <a href="/contact.html" data-i18n="nav.contact">Contact</a>
   </nav>
@@ -85,6 +86,24 @@ try {
       </button>
     </div>
   </div>
+</section>
+
+<section class="press" id="press" aria-labelledby="pressTitle">
+  <h2 id="pressTitle" data-i18n="press.h">In the news</h2>
+  <div class="press-view">
+    <ul class="press-row">
+      <li><a href="https://tw.stock.yahoo.com/news/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E5%9C%8B%E9%9A%9B%E6%9D%BE%E5%8D%93%E8%B6%8A%E5%9C%98%E9%9A%8A%E6%8F%AD%E6%9B%89-ai%E5%8A%A9%E9%AB%98%E9%BD%A1%E8%80%85%E8%BE%A8%E8%AD%98%E8%A9%90%E9%A8%99-050652485.html" target="_blank" rel="noopener noreferrer"><span class="en">Central News Agency </span><span lang="zh-TW">中央社</span></a></li>
+      <li><a href="https://money.udn.com/money/story/7307/9898152" target="_blank" rel="noopener noreferrer"><span class="en">Economic Daily News </span><span lang="zh-TW">經濟日報</span></a></li>
+      <li><a href="https://www.ctee.com.tw/news/20261124701440-430104" target="_blank" rel="noopener noreferrer"><span class="en">Commercial Times </span><span lang="zh-TW">工商時報</span></a></li>
+      <li><a href="https://udn.com/news/story/7240/9898152" target="_blank" rel="noopener noreferrer"><span class="en">UDN </span><span lang="zh-TW">聯合新聞網</span></a></li>
+      <li><a href="https://www.mdnkids.com/content.asp?Link_String_=24CE00000SQKVQL" target="_blank" rel="noopener noreferrer"><span class="en">Mandarin Daily News </span><span lang="zh-TW">國語日報</span></a></li>
+      <li><a href="https://tw.news.yahoo.com/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E8%A1%A8%E6%8F%9A7%E7%B5%84%E5%9C%98%E9%9A%8A-%E4%BB%A5%E7%A7%91%E6%8A%80%E5%89%B5%E6%96%B0%E8%A7%A3%E6%B1%BA%E6%B0%91%E7%94%9F%E9%9B%A3%E9%A1%8C-092946596.html" target="_blank" rel="noopener noreferrer"><span class="en">National Education Radio </span><span lang="zh-TW">教育電臺</span></a></li>
+      <li><a href="https://newtalk.tw/news/view/2026-11-24/1073398" target="_blank" rel="noopener noreferrer"><span class="en">Newtalk </span><span lang="zh-TW">新頭殼</span></a></li>
+      <li><a href="https://www.ydn.com.tw/tw/News/ugC_News_Detail.aspx?ID=650958" target="_blank" rel="noopener noreferrer"><span class="en">Youth Daily News </span><span lang="zh-TW">青年日報</span></a></li>
+      <li><a href="https://n.yam.com/Article/20261125882713" target="_blank" rel="noopener noreferrer"><span class="en">Yam News </span><span lang="zh-TW">蕃新聞</span></a></li>
+    </ul>
+  </div>
+  <button class="press-btn" id="pressBtn" type="button" data-i18n="press.pause" hidden>Pause</button>
 </section>
 
 <section class="what" id="what" aria-labelledby="whatTitle">
@@ -184,7 +203,30 @@ try {
   <div class="results-notes">
     <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Wrong tones dropped from 10.1% of syllables to 0.6%.</p>
     <p class="rise" data-i18n="res.n2" data-i18n-html><b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.</p>
-    <p class="rise" data-i18n="res.n3" data-i18n-html><b>Limits.</b> These recordings are short smart-home commands from research datasets, not everyday conversation. The model you can download right now is an older one, trained only on simulated speech, and it averaged 57 errors on these patients. OwnVoice is not a medical device.</p>
+  </div>
+  <div class="mine" id="personal">
+    <div>
+      <h3 data-i18n="me.h">It gets better when it learns one person’s voice</h3>
+      <p data-i18n="me.p">We gave the model 40 short recordings from one patient, then tested it on sentences that weren’t among them. Errors fell by 23% on average, and 14 of the 18 patients in this test improved. Recordings from a different patient didn’t help.</p>
+    </div>
+    <figure>
+      <figcaption data-i18n="me.k">Errors per 100 characters</figcaption>
+      <dl class="bars">
+        <div style="--v:18"><dt data-i18n="me.0">No personal recordings</dt><dd>18</dd></div>
+        <div style="--v:19"><dt data-i18n="me.1">40 from another patient</dt><dd>19</dd></div>
+        <div class="is-own" style="--v:14"><dt data-i18n="me.2">40 of their own</dt><dd>14</dd></div>
+      </dl>
+      <p data-i18n="me.note">This test used a faster setting than the chart above, so it starts at 18 instead of 16. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.</p>
+    </figure>
+  </div>
+  <div class="limits" id="limits">
+    <h3 data-i18n="lim.h">What we haven’t shown yet</h3>
+    <ul>
+      <li data-i18n="lim.1" data-i18n-html><b>Everyday conversation.</b> The Mandarin recordings are short smart-home commands from one public research collection. The patients’ conditions include cerebral palsy and Wilson’s disease. We haven’t tested stroke or Parkinson’s speech separately.</li>
+      <li data-i18n="lim.2" data-i18n-html><b>New wording.</b> On sentences with character pairs the model hadn’t seen in training, errors fell by 54%. On familiar wording they fell by 81%.</li>
+      <li data-i18n="lim.3" data-i18n-html><b>Severe speech.</b> For the patients who are hardest to understand, OwnVoice still gets about a third of the characters wrong.</li>
+      <li data-i18n="lim.4" data-i18n-html><b>The download.</b> The model you can download right now is an older one, trained only on simulated speech. It averaged 57 errors per 100 characters on these patients.</li>
+    </ul>
   </div>
 </section>
 
@@ -301,13 +343,13 @@ try {
     <div class="use-text">
       <p class="use-n">3<small>/3</small></p>
       <h3 data-i18n="use.3h">Phone app</h3>
-      <p class="status" data-i18n="st.design">Designed, not built yet</p>
-      <p data-i18n="use.3p">Built for talking face to face. You speak, then flip the phone around so the other person can read your last sentence in big type.</p>
+      <p class="status" data-i18n="st.design">Built and in testing, not released yet</p>
+      <p data-i18n="use.3p">Built for talking face to face. The model runs on the phone itself, so your voice stays there. Tap a saved phrase or show your last sentence in big type for the other person to read. We’re preparing it for the App Store and Google Play.</p>
     </div>
     <div class="use-pic phones">
-      <img src="/img/app-talk.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a1" alt="App design: captions of a conversation" />
-      <img src="/img/app-show.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a2" alt="App design: one sentence in very large type" />
-      <img src="/img/app-privacy.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a3" alt="App design: privacy settings" />
+      <img src="/img/app-screen-talk.webp" width="600" height="1200" loading="lazy" data-i18n-alt="app.a1" alt="The app’s talk screen, with one large microphone button" />
+      <img src="/img/app-screen-show.webp" width="600" height="1200" loading="lazy" data-i18n-alt="app.a2" alt="The app showing one sentence in very large type: I’m tired, I want to rest" />
+      <img src="/img/app-screen-phrases.webp" width="600" height="1200" loading="lazy" data-i18n-alt="app.a3" alt="The app’s saved phrases, such as I need help and please say it again" />
     </div>
   </article>
 </section>
@@ -337,12 +379,24 @@ try {
   </figure>
 </section>
 
-<section class="awards" id="awards" aria-labelledby="awTitle">
-  <h2 id="awTitle" data-i18n="aw.h2">Awards</h2>
+<section class="awards" id="recognition" aria-labelledby="awTitle">
+  <h2 id="awTitle" data-i18n="aw.h2">Recognition</h2>
   <ul>
-    <li class="rise"><h3 data-i18n="aw.1h">Global Finalist</h3><p data-i18n="aw.1p">World Artificial Intelligence Competition for Youth (WAICY), AI Showcase track</p><span>2026</span></li>
-    <li class="rise"><h3 data-i18n="aw.2h">Team of Excellence</h3><p data-i18n="aw.2p">Presidential Hackathon, Taiwan, International Track</p><span>2026</span></li>
+    <li class="rise"><h3 data-i18n="aw.1h">Honored by Taiwan’s government</h3><div><p data-i18n="aw.1p">The Ministry of Digital Affairs named OwnVoice a Team of Excellence, the top honor in its international program. We were one of two teams chosen, out of 226 from 41 countries and regions.</p><a href="https://moda.gov.tw/en/press/press-releases/21524" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
+    <li class="rise"><h3 data-i18n="aw.2h">Presented by the President</h3><div><p data-i18n="aw.2p">President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.</p><a href="https://moda.gov.tw/en/press/press-releases/21812" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
   </ul>
+  <div class="orgs rise">
+    <h3 data-i18n="org.h">Who we’ve talked with in Taiwan</h3>
+    <ul>
+      <li data-i18n="org.1">China Medical University Hospital</li>
+      <li data-i18n="org.2">American Institute in Taiwan</li>
+      <li data-i18n="org.3">New Taipei City Social Welfare Department</li>
+      <li data-i18n="org.4">India Taipei Association</li>
+      <li data-i18n="org.5">Taipei Computer Association</li>
+      <li data-i18n="org.6">VocaLink</li>
+    </ul>
+    <p data-i18n="org.note">We’ve met or spoken with people at each of these. That isn’t an endorsement or a partnership.</p>
+  </div>
 </section>
 
 <section class="faq" id="faq" aria-labelledby="faqTitle">
@@ -354,7 +408,7 @@ try {
     <details class="rise"><summary data-i18n="faq.q1">Does my voice leave my computer?</summary><p data-i18n="faq.a1">Not if you run the model yourself. The Chrome extension and the local model keep your audio on your computer, and there’s no account. The online demo is the only exception, because it runs on a shared server.</p></details>
     <details class="rise"><summary data-i18n="faq.q2">Is OwnVoice a medical device?</summary><p data-i18n="faq.a2">No. It’s a research project. Use it to help a conversation along, not to diagnose or treat anything.</p></details>
     <details class="rise"><summary data-i18n="faq.q3">Does it work in English?</summary><p data-i18n="faq.a3">Somewhat. Across 8 English-speaking patients, errors per 100 characters went from 50 to 36. That’s a real gain, but smaller than in Mandarin.</p></details>
-    <details class="rise"><summary data-i18n="faq.q4">What did the tests cover?</summary><p data-i18n="faq.a4">Short smart-home commands, recorded for research, from 21 Mandarin-speaking patients. Each person was tested on a model that had never heard their voice. The model you can download right now is an older one; on these patients it averaged 57 errors per 100 characters.</p></details>
+    <details class="rise"><summary data-i18n="faq.q4">What did the tests cover?</summary><p data-i18n="faq.a4">Short smart-home commands, recorded for research, from 21 Mandarin-speaking patients whose conditions include cerebral palsy and Wilson’s disease. Each person was tested on a model that had never heard their voice. The model you can download right now is an older one; on these patients it averaged 57 errors per 100 characters.</p></details>
     <details class="rise"><summary data-i18n="faq.q5">Does it cost anything?</summary><p data-i18n="faq.a5">No. It’s free for noncommercial use under the PolyForm Noncommercial License.</p></details>
   </div>
 </section>
@@ -378,7 +432,7 @@ try {
     <canvas id="field" aria-hidden="true"></canvas>
     <p data-i18n="foot.field">Every square holds one of two tones. Click anywhere to send a wave through them.</p>
   </div>
-  <p class="foot-legal"><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><span data-i18n="foot.med">A research project, not a medical device</span></p>
+  <p class="foot-legal"><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><a href="/privacy" data-i18n="nav.privacy">Privacy</a><span data-i18n="foot.med">A research project, not a medical device</span></p>
 </footer>
 
 <script src="/i18n.js"></script>

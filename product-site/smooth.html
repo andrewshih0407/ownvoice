@@ -79,10 +79,12 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 
 /* nav: a wide outlined pill that draws in narrower once you scroll */
 .nav{position:fixed;z-index:20;top:12px;left:var(--pad);right:var(--pad);display:flex;align-items:center;gap:clamp(.75rem,2vw,1.75rem);padding:6px 6px 6px 22px;border-radius:999px;background:rgb(246 247 251/.72);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);box-shadow:inset 0 0 0 1px rgb(13 22 54/.14);transition:left .8s var(--inout),right .8s var(--inout),box-shadow .3s}
-.nav.is-solid{left:max(10px,calc(50% - 470px));right:max(10px,calc(50% - 470px));box-shadow:inset 0 0 0 1px rgb(13 22 54/.14),0 14px 34px -22px rgb(13 22 54/.45)}
+.nav.is-solid{left:max(10px,calc(50% - 540px));right:max(10px,calc(50% - 540px));box-shadow:inset 0 0 0 1px rgb(13 22 54/.14),0 14px 34px -22px rgb(13 22 54/.45)}
 .nav-brand{font-weight:700;font-size:1.2rem;letter-spacing:-.03em;text-decoration:none;padding:8px 0}
 .nav-links{display:flex;gap:clamp(1rem,2.2vw,2rem);margin-left:auto}
 .nav-links a{text-decoration:none;font-size:.9688rem;padding:10px 0;color:var(--mute);transition:color .2s}
+.nav a,.lang{white-space:nowrap}
+@media(max-width:1140px){.nav-links{gap:.95rem}.nav-wide{display:none}}
 .nav-links a:hover{color:var(--ink)}
 .lang{min-width:44px;min-height:42px;padding:0 10px;border:0;background:none;font-size:.9688rem;font-weight:600;border-radius:999px}
 .lang:hover{background:rgb(13 22 54/.06)}
@@ -116,7 +118,9 @@ html:lang(zh) .hero h1{font-size:clamp(2.6rem,5.6vw,6rem);letter-spacing:.01em;l
 .h1-line>span{display:block}
 /* the rotating words: one shows, the next waits below the line, the last leaves upward */
 .rot{display:inline-grid;vertical-align:bottom;overflow:hidden;transition:width .6s var(--inout);color:var(--blue)}
-.rot>span{grid-area:1/1;justify-self:start;white-space:nowrap;transform:translateY(105%);transition:transform .7s var(--inout)}
+.rot>span{grid-area:1/1;justify-self:start;white-space:nowrap;transform:translateY(105%)}
+/* only the arriving and leaving words move; a word that has left goes back below unseen */
+.rot>span:is(.is-on,.is-gone){transition:transform .7s var(--inout)}
 .rot>span.is-on{transform:none}
 .rot>span.is-gone{transform:translateY(-105%)}
 .hero-side p{max-width:38ch;font-size:clamp(1.125rem,1.35vw,1.3125rem);line-height:1.5}
@@ -189,9 +193,10 @@ html:lang(zh) .what-p{max-width:22em;letter-spacing:0;line-height:1.4}
 .tone-text p{max-width:42ch;color:var(--mute);margin-bottom:26px}
 
 /* ------------------------------------------------- listening, on a night card */
-/* The card rises over the section above, grows to the full screen and holds while the four
+/* The card rises just after the ring has cleared it (the overlap stays inside the ring's bottom
+   padding, so no tile is ever covered), grows to the full screen and holds while the four
    levels pop in between brackets; then the transcripts arrive. */
-.hear{position:relative;z-index:1;height:260vh;margin-top:-45svh;view-timeline:--hear}
+.hear{position:relative;z-index:1;height:260vh;margin-top:calc(var(--gap)*-.4);view-timeline:--hear}
 .hear-pin{position:sticky;top:0;height:100svh;display:grid}
 .hear-card{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto 1fr auto;column-gap:clamp(1rem,3vw,3rem);padding:clamp(96px,13svh,130px) var(--pad) max(28px,env(safe-area-inset-bottom));color:#fff}
 .hear-card::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--night)}
@@ -273,8 +278,28 @@ html:lang(zh) .what-p{max-width:22em;letter-spacing:0;line-height:1.4}
 .key::before{content:"";width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink)}
 .key-solid::before{background:var(--blue);border-color:var(--blue)}
 .readout{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute)}
-.results-notes{margin-top:clamp(2.75rem,5vw,4.75rem);display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:28px clamp(1.75rem,4vw,4.5rem);color:var(--mute)}
+.results-notes{margin-top:clamp(2.75rem,5vw,4.75rem);display:grid;grid-template-columns:1fr 1fr;gap:28px clamp(1.75rem,4vw,4.5rem);color:var(--mute)}
 .results-notes b{display:block;font-size:1.2rem;font-weight:600;color:var(--ink);margin-bottom:4px}
+
+/* one person's own recordings */
+.mine{margin-top:clamp(3.5rem,7vw,6.5rem);padding:clamp(1.75rem,4vw,3.75rem);border-radius:var(--big);background:var(--tint);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(2rem,5vw,5rem);align-items:center}
+.mine h3,.limits h3{font-size:clamp(1.8rem,3vw,2.9rem);letter-spacing:-.04em;line-height:1.08;margin-bottom:18px}
+html:lang(zh) :is(.mine,.limits,.orgs) h3{letter-spacing:0;line-height:1.3;word-break:keep-all}
+.mine p{color:var(--mute);max-width:48ch}
+.mine figure{margin:0}
+.mine figcaption{font-weight:600;margin-bottom:16px}
+.mine figure p{margin-top:16px;font-size:.9375rem}
+.bars{display:grid;gap:14px;margin:0}
+.bars div{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.bars div::after{content:"";grid-column:1/-1;height:16px;border-radius:99px;width:calc(var(--v)/19*100%);background:#8d9bd0}
+.bars .is-own::after{background:var(--blue)}
+.bars dd{margin:0;font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums}
+.bars .is-own dd{color:var(--blue)}
+
+.limits{margin-top:clamp(3.5rem,7vw,6.5rem)}
+.limits ul{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(1.75rem,5vw,5rem);margin:0;padding:0;list-style:none}
+.limits li{padding:clamp(1rem,2vw,1.5rem) 0;border-top:1px solid var(--rule);color:var(--mute);max-width:none}
+.limits b{display:block;color:var(--ink);font-size:1.2rem;font-weight:600;margin-bottom:4px}
 
 /* ------------------------------------- use: a deck of cards that stack as you scroll */
 .use{padding:var(--gap) var(--pad);background:var(--grid)}
@@ -335,11 +360,44 @@ pre mark{display:inline-block;min-width:calc(100% + 2*var(--in));margin:0 calc(-
 /* --------------------------------------------------------------- awards */
 .awards{padding:0 var(--pad) var(--gap)}
 .awards>h2{font:500 .8125rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:18px}
-.awards li{display:grid;grid-template-columns:1.5fr 1.2fr auto;gap:8px clamp(1.25rem,4vw,4rem);align-items:baseline;padding:clamp(1.125rem,2.2vw,2rem) 0;border-top:1px solid var(--rule)}
+.awards li{display:grid;grid-template-columns:1.5fr 1.2fr;gap:8px clamp(1.25rem,4vw,4rem);align-items:baseline;padding:clamp(1.125rem,2.2vw,2rem) 0;border-top:1px solid var(--rule)}
 .awards li:last-child{border-bottom:1px solid var(--rule)}
 .awards h3{font-size:clamp(2.2rem,5.4vw,5rem);letter-spacing:-.05em}
 .awards p{color:var(--mute)}
 .awards span{font:600 1rem var(--mono)}
+
+.awards li a{display:inline-block;padding:10px 0;font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
+.orgs{margin-top:clamp(2.5rem,5vw,4.5rem)}
+.orgs h3{font-size:clamp(1.4rem,2.2vw,2rem);letter-spacing:-.03em;margin-bottom:20px}
+.orgs ul{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.awards .orgs li{display:block;padding:12px 18px;border:0;border-radius:12px;background:var(--lift);box-shadow:inset 0 0 0 1px var(--rule);font-weight:600}
+.orgs p{margin-top:16px;font-size:.9375rem}
+
+/* ---------------------------------------------------------- in the news */
+/* one row of outlets that slides by; motion.js adds the second copy and the pause button.
+   Without scripts or with reduced motion it is a plain wrapped list. */
+.press{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(1rem,2.5vw,2.25rem);padding:22px var(--pad);border-bottom:1px solid var(--rule);background:var(--lift)}
+.press h2{font-size:1.0625rem;letter-spacing:-.01em;line-height:1.3}
+.press-view{overflow:hidden}
+.press-row{display:flex;flex-wrap:wrap;gap:4px clamp(1.75rem,3.5vw,3.25rem);margin:0;padding:0;list-style:none}
+.press-row a{text-decoration:none;display:block;padding:10px 0;white-space:nowrap;font-size:1.125rem;font-weight:600;color:var(--mute)}
+.press-row a:is(:hover,:focus-visible){color:var(--blue);text-decoration:underline}
+html:lang(zh) .press-row .en{display:none}
+.press.is-moving .press-view{display:flex;-webkit-mask:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.press.is-moving .press-row{flex:none;flex-wrap:nowrap;padding-right:clamp(1.75rem,3.5vw,3.25rem);animation:slide 60s linear infinite}
+.press.is-moving:is(.is-paused,:focus-within) .press-row,.press.is-moving .press-view:hover .press-row{animation-play-state:paused}
+.press-btn{min-height:44px;padding:0 14px;border:0;background:none;color:var(--mute);font-weight:600;font-size:.9375rem}
+.press-btn:hover{color:var(--blue)}
+@keyframes slide{to{transform:translateX(-100%)}}
+
+/* -------------------------------------------------------------- privacy */
+.legal{max-width:46rem;margin:0 auto;padding:150px var(--pad) var(--gap)}
+.legal h1{font-size:clamp(2.6rem,6vw,4.6rem);letter-spacing:-.05em;line-height:1;margin-bottom:18px}
+.legal h2{font-size:1.5rem;letter-spacing:-.02em;margin:2.4em 0 .4em}
+.legal p{color:var(--mute);margin-bottom:.9em}
+.legal .legal-short{margin:1.5rem 0;padding:22px 24px;border-radius:18px;background:var(--tint);color:var(--ink)}
+.legal a{color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
+html:lang(en) .legal section[lang^="zh"],html:lang(zh) .legal section[lang="en"]{display:none}
 
 /* ------------------------------------------------------------------ faq */
 .faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(2rem,6vw,6rem);padding:0 var(--pad) var(--gap)}
@@ -425,7 +483,7 @@ main{timeline-scope:--hear}   /* lets the section above the night card follow it
   .nav-links{display:none}
   .lang{margin-left:auto}
   .nav,.nav.is-solid{left:10px;right:10px}
-  .hero-copy,.results-head,.results-notes,.code,.faq,.tone{grid-template-columns:minmax(0,1fr)}
+  .hero-copy,.results-head,.results-notes,.mine,.limits ul,.code,.faq,.tone{grid-template-columns:minmax(0,1fr)}
   .hero h1{font-size:clamp(2.6rem,11vw,4.2rem)}
   html:lang(zh) .hero h1{font-size:clamp(2.2rem,10vw,3.6rem)}
   .band{--cols:7;--side:0px}
@@ -457,8 +515,9 @@ main{timeline-scope:--hear}   /* lets the section above the night card follow it
   .readout{display:none}
   .use-item{position:relative;top:auto;min-height:0;transform:none;grid-template-columns:minmax(0,1fr)}
   .phones img{width:30%}
-  .awards li{grid-template-columns:1fr auto}
-  .awards p{grid-column:1;grid-row:2}
+  .awards li{grid-template-columns:minmax(0,1fr)}
+  .press{grid-template-columns:1fr auto;gap:4px 12px;padding-block:14px}
+  .press-view{grid-column:1/-1;grid-row:2}
 }
 @media (max-width:860px) and (prefers-reduced-motion:no-preference){
   .hear-card::before{animation-range:entry 0% entry 60%}
@@ -629,6 +688,7 @@ try {
     document.documentElement.classList.add("moving");
     if (!sessionStorage.getItem("ownvoice.opened")) document.documentElement.classList.add("is-opening");
   }
+  if (/[?&]pixel\b/.test(location.search)) document.documentElement.classList.add("pixel");
 } catch (e) {}
 </script>
 </head>
@@ -640,6 +700,8 @@ try {
   <p class="op-count"><b>000</b> %</p>
 </div>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<svg class="px-defs" aria-hidden="true" width="0" height="0"><defs></defs></svg>
+<a class="hud" href="#hear" hidden><span class="hud-off" data-i18n="hud.off">Speech: slurred. OwnVoice is off</span><span class="hud-on" data-i18n="hud.on">Speech: captioned. OwnVoice is on</span></a>
 
 <header class="nav">
   <a class="nav-brand" href="#top">OwnVoice</a>
@@ -648,6 +710,7 @@ try {
     <a href="#results" data-i18n="nav.results">Results</a>
     <a href="#try" data-i18n="lab.try">Try it</a>
     <a href="#use" data-i18n="nav.use">Use it</a>
+    <a class="nav-wide" href="#recognition" data-i18n="nav.rec">Recognition</a>
     <a href="#faq" data-i18n="nav.faq">Questions</a>
     <a href="/contact.html" data-i18n="nav.contact">Contact</a>
   </nav>
@@ -679,6 +742,24 @@ try {
       </button>
     </div>
   </div>
+</section>
+
+<section class="press" id="press" aria-labelledby="pressTitle">
+  <h2 id="pressTitle" data-i18n="press.h">In the news</h2>
+  <div class="press-view">
+    <ul class="press-row">
+      <li><a href="https://tw.stock.yahoo.com/news/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E5%9C%8B%E9%9A%9B%E6%9D%BE%E5%8D%93%E8%B6%8A%E5%9C%98%E9%9A%8A%E6%8F%AD%E6%9B%89-ai%E5%8A%A9%E9%AB%98%E9%BD%A1%E8%80%85%E8%BE%A8%E8%AD%98%E8%A9%90%E9%A8%99-050652485.html" target="_blank" rel="noopener noreferrer"><span class="en">Central News Agency </span><span lang="zh-TW">中央社</span></a></li>
+      <li><a href="https://money.udn.com/money/story/7307/9898152" target="_blank" rel="noopener noreferrer"><span class="en">Economic Daily News </span><span lang="zh-TW">經濟日報</span></a></li>
+      <li><a href="https://www.ctee.com.tw/news/20261124701440-430104" target="_blank" rel="noopener noreferrer"><span class="en">Commercial Times </span><span lang="zh-TW">工商時報</span></a></li>
+      <li><a href="https://udn.com/news/story/7240/9898152" target="_blank" rel="noopener noreferrer"><span class="en">UDN </span><span lang="zh-TW">聯合新聞網</span></a></li>
+      <li><a href="https://www.mdnkids.com/content.asp?Link_String_=24CE00000SQKVQL" target="_blank" rel="noopener noreferrer"><span class="en">Mandarin Daily News </span><span lang="zh-TW">國語日報</span></a></li>
+      <li><a href="https://tw.news.yahoo.com/%E7%B8%BD%E7%B5%B1%E7%9B%83%E9%BB%91%E5%AE%A2%E6%9D%BE%E8%A1%A8%E6%8F%9A7%E7%B5%84%E5%9C%98%E9%9A%8A-%E4%BB%A5%E7%A7%91%E6%8A%80%E5%89%B5%E6%96%B0%E8%A7%A3%E6%B1%BA%E6%B0%91%E7%94%9F%E9%9B%A3%E9%A1%8C-092946596.html" target="_blank" rel="noopener noreferrer"><span class="en">National Education Radio </span><span lang="zh-TW">教育電臺</span></a></li>
+      <li><a href="https://newtalk.tw/news/view/2026-11-24/1073398" target="_blank" rel="noopener noreferrer"><span class="en">Newtalk </span><span lang="zh-TW">新頭殼</span></a></li>
+      <li><a href="https://www.ydn.com.tw/tw/News/ugC_News_Detail.aspx?ID=650958" target="_blank" rel="noopener noreferrer"><span class="en">Youth Daily News </span><span lang="zh-TW">青年日報</span></a></li>
+      <li><a href="https://n.yam.com/Article/20261125882713" target="_blank" rel="noopener noreferrer"><span class="en">Yam News </span><span lang="zh-TW">蕃新聞</span></a></li>
+    </ul>
+  </div>
+  <button class="press-btn" id="pressBtn" type="button" data-i18n="press.pause" hidden>Pause</button>
 </section>
 
 <section class="what" id="what" aria-labelledby="whatTitle">
@@ -729,6 +810,7 @@ try {
           <div><dt data-i18n="hear.base">Whisper hears</dt><dd id="baseText" lang="zh-TW"></dd></div>
           <div><dt data-i18n="hear.ours">OwnVoice hears</dt><dd id="ownText" lang="zh-TW"></dd></div>
         </dl>
+        <button class="btn fix" id="fixBtn" type="button" aria-pressed="false" data-i18n="hear.fix" hidden>Let OwnVoice listen</button>
         <p class="console-note" id="hearNote"></p>
       </div>
     </div>
@@ -777,7 +859,30 @@ try {
   <div class="results-notes">
     <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Wrong tones dropped from 10.1% of syllables to 0.6%.</p>
     <p class="rise" data-i18n="res.n2" data-i18n-html><b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.</p>
-    <p class="rise" data-i18n="res.n3" data-i18n-html><b>Limits.</b> These recordings are short smart-home commands from research datasets, not everyday conversation. The model you can download right now is an older one, trained only on simulated speech, and it averaged 57 errors on these patients. OwnVoice is not a medical device.</p>
+  </div>
+  <div class="mine" id="personal">
+    <div>
+      <h3 data-i18n="me.h">It gets better when it learns one person’s voice</h3>
+      <p data-i18n="me.p">We gave the model 40 short recordings from one patient, then tested it on sentences that weren’t among them. Errors fell by 23% on average, and 14 of the 18 patients in this test improved. Recordings from a different patient didn’t help.</p>
+    </div>
+    <figure>
+      <figcaption data-i18n="me.k">Errors per 100 characters</figcaption>
+      <dl class="bars">
+        <div style="--v:18"><dt data-i18n="me.0">No personal recordings</dt><dd>18</dd></div>
+        <div style="--v:19"><dt data-i18n="me.1">40 from another patient</dt><dd>19</dd></div>
+        <div class="is-own" style="--v:14"><dt data-i18n="me.2">40 of their own</dt><dd>14</dd></div>
+      </dl>
+      <p data-i18n="me.note">This test used a faster setting than the chart above, so it starts at 18 instead of 16. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.</p>
+    </figure>
+  </div>
+  <div class="limits" id="limits">
+    <h3 data-i18n="lim.h">What we haven’t shown yet</h3>
+    <ul>
+      <li data-i18n="lim.1" data-i18n-html><b>Everyday conversation.</b> The Mandarin recordings are short smart-home commands from one public research collection. The patients’ conditions include cerebral palsy and Wilson’s disease. We haven’t tested stroke or Parkinson’s speech separately.</li>
+      <li data-i18n="lim.2" data-i18n-html><b>New wording.</b> On sentences with character pairs the model hadn’t seen in training, errors fell by 54%. On familiar wording they fell by 81%.</li>
+      <li data-i18n="lim.3" data-i18n-html><b>Severe speech.</b> For the patients who are hardest to understand, OwnVoice still gets about a third of the characters wrong.</li>
+      <li data-i18n="lim.4" data-i18n-html><b>The download.</b> The model you can download right now is an older one, trained only on simulated speech. It averaged 57 errors per 100 characters on these patients.</li>
+    </ul>
   </div>
 </section>
 
@@ -894,13 +999,13 @@ try {
     <div class="use-text">
       <p class="use-n">3<small>/3</small></p>
       <h3 data-i18n="use.3h">Phone app</h3>
-      <p class="status" data-i18n="st.design">Designed, not built yet</p>
-      <p data-i18n="use.3p">Built for talking face to face. You speak, then flip the phone around so the other person can read your last sentence in big type.</p>
+      <p class="status" data-i18n="st.design">Built and in testing, not released yet</p>
+      <p data-i18n="use.3p">Built for talking face to face. The model runs on the phone itself, so your voice stays there. Tap a saved phrase or show your last sentence in big type for the other person to read. We’re preparing it for the App Store and Google Play.</p>
     </div>
     <div class="use-pic phones">
-      <img src="/img/app-talk.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a1" alt="App design: captions of a conversation" />
-      <img src="/img/app-show.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a2" alt="App design: one sentence in very large type" />
-      <img src="/img/app-privacy.webp" width="480" height="960" loading="lazy" data-i18n-alt="app.a3" alt="App design: privacy settings" />
+      <img src="/img/app-screen-talk.webp" width="600" height="1200" loading="lazy" data-i18n-alt="app.a1" alt="The app’s talk screen, with one large microphone button" />
+      <img src="/img/app-screen-show.webp" width="600" height="1200" loading="lazy" data-i18n-alt="app.a2" alt="The app showing one sentence in very large type: I’m tired, I want to rest" />
+      <img src="/img/app-screen-phrases.webp" width="600" height="1200" loading="lazy" data-i18n-alt="app.a3" alt="The app’s saved phrases, such as I need help and please say it again" />
     </div>
   </article>
 </section>
@@ -930,12 +1035,24 @@ try {
   </figure>
 </section>
 
-<section class="awards" id="awards" aria-labelledby="awTitle">
-  <h2 id="awTitle" data-i18n="aw.h2">Awards</h2>
+<section class="awards" id="recognition" aria-labelledby="awTitle">
+  <h2 id="awTitle" data-i18n="aw.h2">Recognition</h2>
   <ul>
-    <li class="rise"><h3 data-i18n="aw.1h">Global Finalist</h3><p data-i18n="aw.1p">World Artificial Intelligence Competition for Youth (WAICY), AI Showcase track</p><span>2026</span></li>
-    <li class="rise"><h3 data-i18n="aw.2h">Team of Excellence</h3><p data-i18n="aw.2p">Presidential Hackathon, Taiwan, International Track</p><span>2026</span></li>
+    <li class="rise"><h3 data-i18n="aw.1h">Honored by Taiwan’s government</h3><div><p data-i18n="aw.1p">The Ministry of Digital Affairs named OwnVoice a Team of Excellence, the top honor in its international program. We were one of two teams chosen, out of 226 from 41 countries and regions.</p><a href="https://moda.gov.tw/en/press/press-releases/21524" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
+    <li class="rise"><h3 data-i18n="aw.2h">Presented by the President</h3><div><p data-i18n="aw.2p">President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.</p><a href="https://moda.gov.tw/en/press/press-releases/21812" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
   </ul>
+  <div class="orgs rise">
+    <h3 data-i18n="org.h">Who we’ve talked with in Taiwan</h3>
+    <ul>
+      <li data-i18n="org.1">China Medical University Hospital</li>
+      <li data-i18n="org.2">American Institute in Taiwan</li>
+      <li data-i18n="org.3">New Taipei City Social Welfare Department</li>
+      <li data-i18n="org.4">India Taipei Association</li>
+      <li data-i18n="org.5">Taipei Computer Association</li>
+      <li data-i18n="org.6">VocaLink</li>
+    </ul>
+    <p data-i18n="org.note">We’ve met or spoken with people at each of these. That isn’t an endorsement or a partnership.</p>
+  </div>
 </section>
 
 <section class="faq" id="faq" aria-labelledby="faqTitle">
@@ -947,7 +1064,7 @@ try {
     <details class="rise"><summary data-i18n="faq.q1">Does my voice leave my computer?</summary><p data-i18n="faq.a1">Not if you run the model yourself. The Chrome extension and the local model keep your audio on your computer, and there’s no account. The online demo is the only exception, because it runs on a shared server.</p></details>
     <details class="rise"><summary data-i18n="faq.q2">Is OwnVoice a medical device?</summary><p data-i18n="faq.a2">No. It’s a research project. Use it to help a conversation along, not to diagnose or treat anything.</p></details>
     <details class="rise"><summary data-i18n="faq.q3">Does it work in English?</summary><p data-i18n="faq.a3">Somewhat. Across 8 English-speaking patients, errors per 100 characters went from 50 to 36. That’s a real gain, but smaller than in Mandarin.</p></details>
-    <details class="rise"><summary data-i18n="faq.q4">What did the tests cover?</summary><p data-i18n="faq.a4">Short smart-home commands, recorded for research, from 21 Mandarin-speaking patients. Each person was tested on a model that had never heard their voice. The model you can download right now is an older one; on these patients it averaged 57 errors per 100 characters.</p></details>
+    <details class="rise"><summary data-i18n="faq.q4">What did the tests cover?</summary><p data-i18n="faq.a4">Short smart-home commands, recorded for research, from 21 Mandarin-speaking patients whose conditions include cerebral palsy and Wilson’s disease. Each person was tested on a model that had never heard their voice. The model you can download right now is an older one; on these patients it averaged 57 errors per 100 characters.</p></details>
     <details class="rise"><summary data-i18n="faq.q5">Does it cost anything?</summary><p data-i18n="faq.a5">No. It’s free for noncommercial use under the PolyForm Noncommercial License.</p></details>
   </div>
 </section>
@@ -971,7 +1088,7 @@ try {
     <canvas id="field" aria-hidden="true"></canvas>
     <p data-i18n="foot.field">Every square holds one of two tones. Click anywhere to send a wave through them.</p>
   </div>
-  <p class="foot-legal"><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><span data-i18n="foot.med">A research project, not a medical device</span></p>
+  <p class="foot-legal"><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><a href="/privacy" data-i18n="nav.privacy">Privacy</a><span data-i18n="foot.med">A research project, not a medical device</span></p>
 </footer>
 
 <script>
@@ -994,6 +1111,34 @@ const LKEY = "ownvoice.lang";
 const STR = {
   en: {
     "skip": "Skip to content",
+    "privacy.desc": "What happens to your voice and your information on the OwnVoice website, in the extension and in the phone app.",
+    "privacy.title": "Privacy · OwnVoice",
+    "org.note": "We’ve met or spoken with people at each of these. That isn’t an endorsement or a partnership.",
+    "org.6": "VocaLink",
+    "org.5": "Taipei Computer Association",
+    "org.4": "India Taipei Association",
+    "org.3": "New Taipei City Social Welfare Department",
+    "org.2": "American Institute in Taiwan",
+    "org.1": "China Medical University Hospital",
+    "org.h": "Who we’ve talked with in Taiwan",
+    "aw.src": "Read the announcement",
+    "lim.4": "<b>The download.</b> The model you can download right now is an older one, trained only on simulated speech. It averaged 57 errors per 100 characters on these patients.",
+    "lim.3": "<b>Severe speech.</b> For the patients who are hardest to understand, OwnVoice still gets about a third of the characters wrong.",
+    "lim.2": "<b>New wording.</b> On sentences with character pairs the model hadn’t seen in training, errors fell by 54%. On familiar wording they fell by 81%.",
+    "lim.1": "<b>Everyday conversation.</b> The Mandarin recordings are short smart-home commands from one public research collection. The patients’ conditions include cerebral palsy and Wilson’s disease. We haven’t tested stroke or Parkinson’s speech separately.",
+    "lim.h": "What we haven’t shown yet",
+    "me.note": "This test used a faster setting than the chart above, so it starts at 18 instead of 16. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.",
+    "me.2": "40 of their own",
+    "me.1": "40 from another patient",
+    "me.0": "No personal recordings",
+    "me.k": "Errors per 100 characters",
+    "me.p": "We gave the model 40 short recordings from one patient, then tested it on sentences that weren’t among them. Errors fell by 23% on average, and 14 of the 18 patients in this test improved. Recordings from a different patient didn’t help.",
+    "me.h": "It gets better when it learns one person’s voice",
+    "press.play": "Play",
+    "press.pause": "Pause",
+    "press.h": "In the news",
+    "nav.privacy": "Privacy",
+    "nav.rec": "Recognition",
     "nav.tone": "Why pitch matters",
     "nav.results": "Results",
     "nav.use": "Use it",
@@ -1032,7 +1177,6 @@ const STR = {
     "res.kOwn": "OwnVoice, average 16",
     "res.n1": "<b>Tones.</b> Wrong tones dropped from 10.1% of syllables to 0.6%.",
     "res.n2": "<b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.",
-    "res.n3": "<b>Limits.</b> These recordings are short smart-home commands from research datasets, not everyday conversation. The model you can download right now is an older one, trained only on simulated speech, and it averaged 57 errors on these patients. OwnVoice is not a medical device.",
     "use.h2": "What you can use today, and what’s still coming",
     "st.now": "Working now",
     "use.1h": "Live demo",
@@ -1048,9 +1192,9 @@ const STR = {
     "ext.s3": "Click <b>Load unpacked</b> and choose that folder.",
     "ext.s4": "Set up the model from the <a href=\"https://github.com/andrewshih0407/ownvoice#quickstart\" rel=\"noopener\">project’s quickstart</a>, then start it with <code>python backend/app.py</code>.",
     "ext.s5": "Click the OwnVoice icon on the tab you want captioned, then press <b>Start captions</b>.",
-    "st.design": "Designed, not built yet",
+    "st.design": "Built and in testing, not released yet",
     "use.3h": "Phone app",
-    "use.3p": "Built for talking face to face. You speak, then flip the phone around so the other person can read your last sentence in big type.",
+    "use.3p": "Built for talking face to face. The model runs on the phone itself, so your voice stays there. Tap a saved phrase or show your last sentence in big type for the other person to read. We’re preparing it for the App Store and Google Play.",
     "live.h2": "Try it with your own voice",
     "live.sub": "Allow the microphone and speak Mandarin. Pause between sentences and each one shows up below.",
     "live.btn": "Start captions",
@@ -1061,11 +1205,11 @@ const STR = {
     "code.gh": "Source on GitHub",
     "code.hf": "Model on Hugging Face",
     "code.method": "How we measured it",
-    "aw.h2": "Awards",
-    "aw.1h": "Global Finalist",
-    "aw.1p": "World Artificial Intelligence Competition for Youth (WAICY), AI Showcase track",
-    "aw.2h": "Team of Excellence",
-    "aw.2p": "Presidential Hackathon, Taiwan, International Track",
+    "aw.h2": "Recognition",
+    "aw.1h": "Honored by Taiwan’s government",
+    "aw.1p": "The Ministry of Digital Affairs named OwnVoice a Team of Excellence, the top honor in its international program. We were one of two teams chosen, out of 226 from 41 countries and regions.",
+    "aw.2h": "Presented by the President",
+    "aw.2p": "President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.",
     "foot.h2": "Want it fully private?",
     "foot.p": "Run the model on your own computer and the audio never leaves it. No account needed. The online demo is the only exception, since it runs on a shared server.",
     "foot.lic": "Free for noncommercial use under the PolyForm Noncommercial License",
@@ -1077,7 +1221,7 @@ const STR = {
     "build.count": "{n} agents built this page while you scrolled.",
     "nav.what": "What it is",
     "nav.faq": "Questions",
-    "hero.h1t": "Captions for speech|changed by {w}",
+    "hero.h1t": "Captions for speech|changed by|{w}",
     "hero.words": "a stroke|Parkinson’s disease|ALS|cerebral palsy|throat surgery|a brain injury",
     "hero.sr": "Captions for speech changed by a stroke, Parkinson’s disease, ALS and other conditions",
     "hero.play": "Play a slurred sentence",
@@ -1101,16 +1245,16 @@ const STR = {
     "faq.q3": "Does it work in English?",
     "faq.a3": "Somewhat. Across 8 English-speaking patients, errors per 100 characters went from 50 to 36. That’s a real gain, but smaller than in Mandarin.",
     "faq.q4": "What did the tests cover?",
-    "faq.a4": "Short smart-home commands, recorded for research, from 21 Mandarin-speaking patients. Each person was tested on a model that had never heard their voice. The model you can download right now is an older one; on these patients it averaged 57 errors per 100 characters.",
+    "faq.a4": "Short smart-home commands, recorded for research, from 21 Mandarin-speaking patients whose conditions include cerebral palsy and Wilson’s disease. Each person was tested on a model that had never heard their voice. The model you can download right now is an older one; on these patients it averaged 57 errors per 100 characters.",
     "faq.q5": "Does it cost anything?",
     "faq.a5": "No. It’s free for noncommercial use under the PolyForm Noncommercial License.",
     "apart.alt": "One sentence pulled apart into three panes of coloured glass: pitch, resonance and breath. As you scroll, the simulator flattens the pitch, blurs the resonance and adds breath.",
     "res.alt": "Errors per 100 characters for 21 patients. Whisper averages 75, OwnVoice averages 16, and every patient improved.",
     "use.1a": "The live demo page, with steps, a severity slider and a language choice",
     "ext.alt": "The OwnVoice side panel showing three sample Mandarin captions",
-    "app.a1": "App design: captions of a conversation",
-    "app.a2": "App design: one sentence in very large type",
-    "app.a3": "App design: privacy settings",
+    "app.a1": "The app’s talk screen, with one large microphone button",
+    "app.a2": "The app showing one sentence in very large type: I’m tired, I want to rest",
+    "app.a3": "The app’s saved phrases, such as I need help and please say it again",
     "doc.title": "OwnVoice: captions for speech that is hard to understand",
     "doc.desc": "OwnVoice turns hard-to-follow Mandarin speech into captions people can read. It’s free, the code is public, and we tested it on recordings from 29 patients.",
     "nav.contact": "Contact",
@@ -1209,6 +1353,34 @@ const STR = {
 
   zh: {
     "skip": "跳到主要內容",
+    "privacy.desc": "OwnVoice 網站、擴充功能和手機 App 如何處理你的聲音和資料。",
+    "privacy.title": "隱私權 · OwnVoice",
+    "org.note": "我們和以上單位的人員見過面或交談過，不代表對方為我們背書，也不代表合作關係。",
+    "org.6": "VocaLink",
+    "org.5": "台北市電腦公會",
+    "org.4": "印度台北協會",
+    "org.3": "新北市政府社會局",
+    "org.2": "美國在台協會",
+    "org.1": "中國醫藥大學附設醫院",
+    "org.h": "我們在臺灣交流過的單位",
+    "aw.src": "閱讀新聞稿",
+    "lim.4": "<b>可下載的模型。</b>現在能下載的是比較舊的模型，只用模擬語音訓練，在這些病人身上平均每 100 字錯 57 個。",
+    "lim.3": "<b>嚴重的情況。</b>說話最難聽懂的病人，OwnVoice 仍然大約每三個字錯一個。",
+    "lim.2": "<b>沒見過的說法。</b>句子裡有模型訓練時沒見過的字詞組合時，錯誤減少 54%；熟悉的說法則減少 81%。",
+    "lim.1": "<b>日常對話。</b>中文錄音是一個公開研究資料庫裡簡短的智慧家電指令，病人的狀況包括腦性麻痺和威爾森氏症。我們還沒有單獨測試過中風或帕金森氏症的語音。",
+    "lim.h": "我們還沒證明的事",
+    "me.note": "這項測試用的設定比上圖快，所以起點是 18，不是 16。分析方法在測試之前就先定好了。每位病人的錄音很可能是同一次錄下的，換一天或換一支麥克風，進步可能會變小。",
+    "me.2": "40 段自己的錄音",
+    "me.1": "40 段別人的錄音",
+    "me.0": "沒有個人錄音",
+    "me.k": "每 100 字的錯誤",
+    "me.p": "我們讓模型學習一位病人的 40 段短錄音，再用不在其中的句子來測試。錯誤平均減少 23%，這次測試的 18 位病人裡有 14 位進步。換成別的病人的錄音就沒有幫助。",
+    "me.h": "認識一個人的聲音之後，效果更好",
+    "press.play": "播放",
+    "press.pause": "暫停",
+    "press.h": "媒體報導",
+    "nav.privacy": "隱私權",
+    "nav.rec": "外界肯定",
     "nav.tone": "為什麼聲調重要",
     "nav.results": "測試結果",
     "nav.use": "開始使用",
@@ -1247,7 +1419,6 @@ const STR = {
     "res.kOwn": "OwnVoice，平均 16",
     "res.n1": "<b>聲調。</b>聲調聽錯的音節，從 10.1% 降到 0.6%。",
     "res.n2": "<b>英文。</b>英文也有幫助，只是比較少：8 位說英文的病人，每 100 個字元的錯誤從 50 個降到 36 個。",
-    "res.n3": "<b>限制。</b>這些錄音是研究資料庫裡簡短的智慧家電指令，不是日常對話。現在能下載的是比較舊的模型，只用模擬語音訓練，在這些病人身上平均錯 57 個。OwnVoice 不是醫療器材。",
     "use.h2": "現在能用的，和還在做的",
     "st.now": "可以使用",
     "use.1h": "線上示範",
@@ -1263,9 +1434,9 @@ const STR = {
     "ext.s3": "點<b>載入未封裝項目</b>，選擇那個資料夾。",
     "ext.s4": "依照<a href=\"https://github.com/andrewshih0407/ownvoice#quickstart\" rel=\"noopener\">專案的快速入門</a>安裝模型，再用 <code>python backend/app.py</code> 啟動。",
     "ext.s5": "在想加字幕的分頁上點 OwnVoice 圖示，再按開始字幕。",
-    "st.design": "已完成設計，尚未開發",
+    "st.design": "已開發完成，測試中，尚未上架",
     "use.3h": "手機 App",
-    "use.3p": "為面對面聊天設計。你說完後，把手機轉給對方，他就能用大字讀到你剛說的那句話。",
+    "use.3p": "為面對面聊天設計。模型直接在手機上執行，聲音不會離開手機。點一下常用語，或把剛說的那句話用大字顯示給對方看。我們正準備在 App Store 和 Google Play 上架。",
     "live.h2": "用你自己的聲音試試",
     "live.sub": "允許使用麥克風，然後說中文。每句話之間停一下，字幕就會一句句出現在下面。",
     "live.btn": "開始字幕",
@@ -1276,11 +1447,11 @@ const STR = {
     "code.gh": "GitHub 上的原始碼",
     "code.hf": "Hugging Face 上的模型",
     "code.method": "我們如何測量",
-    "aw.h2": "獲獎紀錄",
-    "aw.1h": "全球決賽入圍",
-    "aw.1p": "世界青少年人工智慧競賽（WAICY），AI Showcase 組",
-    "aw.2h": "卓越團隊",
-    "aw.2p": "臺灣總統盃黑客松，國際組",
+    "aw.h2": "外界肯定",
+    "aw.1h": "獲臺灣政府表揚",
+    "aw.1p": "數位發展部公布 OwnVoice 獲得國際組最高榮譽「卓越團隊獎」。來自 41 個國家和地區的 226 支團隊中，只有兩支獲選。",
+    "aw.2h": "總統親自頒獎",
+    "aw.2p": "2026 年 12 月 13 日，賴清德總統在總統府親自頒獎給我們的團隊。",
     "foot.h2": "想要完全私密？",
     "foot.p": "在自己的電腦上跑模型，錄音就不會離開那台電腦，也不用註冊帳號。唯一的例外是線上示範，因為它用的是共用伺服器。",
     "foot.lic": "依 PolyForm Noncommercial 授權，非商業用途免費",
@@ -1316,16 +1487,16 @@ const STR = {
     "faq.q3": "英文也能用嗎？",
     "faq.a3": "可以，但效果比較小。8 位說英文的病人，每 100 個字元的錯誤從 50 個降到 36 個，進步不如中文明顯。",
     "faq.q4": "測試涵蓋了什麼？",
-    "faq.a4": "研究用的錄音，內容是 21 位說中文的病人所說的簡短智慧家電指令。每個人都由從沒聽過他聲音的模型來測試。現在能下載的是比較舊的模型，在這些病人身上平均每 100 字錯 57 個。",
+    "faq.a4": "研究用的錄音，內容是 21 位說中文的病人所說的簡短智慧家電指令，病人的狀況包括腦性麻痺和威爾森氏症。每個人都由從沒聽過他聲音的模型來測試。現在能下載的是比較舊的模型，在這些病人身上平均每 100 字錯 57 個。",
     "faq.q5": "要付費嗎？",
     "faq.a5": "不用。依 PolyForm Noncommercial 授權，非商業用途免費。",
     "apart.alt": "同一句話被拆成三片彩色玻璃：音高、共鳴和氣息。往下捲動時，模擬器會壓平音高、讓共鳴變糊，並加入氣息。",
     "res.alt": "21 位病人每 100 字的錯誤數。Whisper 平均 75，OwnVoice 平均 16，每一位都有改善。",
     "use.1a": "線上示範頁面，有步驟說明、嚴重程度滑桿和語言選項",
     "ext.alt": "OwnVoice 側邊面板，顯示三句範例中文字幕",
-    "app.a1": "App 設計：對話字幕",
-    "app.a2": "App 設計：用大字顯示一句話",
-    "app.a3": "App 設計：隱私設定",
+    "app.a1": "App 的對話畫面，中間有一個大麥克風按鈕",
+    "app.a2": "App 用大字顯示一句話：我累了，想休息",
+    "app.a3": "App 的常用語，例如「我需要幫忙」和「請再說一次」",
     "doc.title": "OwnVoice：把難以聽懂的話變成字幕",
     "doc.desc": "OwnVoice 把難懂的中文語音變成看得懂的字幕。免費、程式碼公開，我們用 29 位病人的錄音測試過。",
     "nav.contact": "聯絡我們",
@@ -2537,6 +2708,23 @@ function field() {
   kick();
 }
 
+/* --------------------------------------------------------- in the news strip */
+/* the row is doubled so it can loop; the copy is hidden from keyboards and screen readers */
+function press() {
+  const box = $("#press"), row = $(".press-row"), btn = $("#pressBtn");
+  if (!moving || !box) return;
+  const twin = row.cloneNode(true);
+  twin.setAttribute("aria-hidden", "true");
+  twin.querySelectorAll("a").forEach((a) => { a.tabIndex = -1; });
+  row.after(twin);
+  box.classList.add("is-moving");
+  btn.hidden = false;
+  btn.addEventListener("click", () => {
+    btn.dataset.i18n = box.classList.toggle("is-paused") ? "press.play" : "press.pause";
+    btn.textContent = window.T(btn.dataset.i18n);
+  });
+}
+
 /* ------------------------------------------------------------------ start */
 buildHeadline();
 buildTiles();
@@ -2551,6 +2739,7 @@ if (moving) {
   });
 }
 opening();
+press();
 field();
 
 // a new language rewrites the text: rebuild what was split
@@ -2658,6 +2847,5 @@ document.documentElement.addEventListener("pointerleave", () => drop.classList.r
 addEventListener("blur", () => drop.classList.remove("is-on"));
 })();
 </script>
-
 </body>
 </html>

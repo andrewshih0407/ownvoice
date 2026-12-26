@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OwnVoice — Captions for speech that is hard to understand</title>
+<meta name="description" content="OwnVoice turns Mandarin speech affected by dysarthria into readable live captions. A Chrome extension today, a phone app on the way. Free for non-commercial use." />
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="theme-color" content="#f4efe6" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="OwnVoice" />
+<meta property="og:title" content="OwnVoice — Captions for speech that is hard to understand" />
+<meta property="og:description" content="Live captions for Mandarin speech after a stroke, surgery or Parkinson's. Chrome extension today, phone app coming soon." />
+<meta property="og:url" content="https://www.ownvoice.dev/" />
+<meta property="og:image" content="https://www.ownvoice.dev/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<link rel="canonical" href="https://www.ownvoice.dev/" />
+<meta name="twitter:title" content="OwnVoice — Captions for speech that is hard to understand" />
+<meta name="twitter:description" content="Live captions for Mandarin speech after a stroke, surgery or Parkinson's. Chrome extension today, phone app coming soon." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://www.ownvoice.dev/og-image.jpg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,800;0,900;1,800&family=Figtree:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="nav__in">
+    <a class="brand" href="#top" aria-label="OwnVoice home">
+      <img src="favicon.svg" width="26" height="26" alt="" />
+      <span>Own<b>Voice</b></span>
+    </a>
+    <nav class="nav__links" id="navLinks" aria-label="Main">
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#results" data-i18n="nav.results">Results</a>
+      <a href="#extension" data-i18n="nav.ext">Extension</a>
+      <a href="#app" data-i18n="nav.app">App</a>
+      <a href="/research/" data-i18n="nav.demo">Live demo</a>
+    </nav>
+    <div class="nav__end">
+      <button id="langBtn" class="lang" type="button" aria-label="Switch to Chinese">中文</button>
+      <a class="btn btn--sm nav__cta" href="#extension" data-i18n="nav.cta">Get the extension</a>
+      <button id="menuBtn" class="menu" type="button" aria-expanded="false" aria-controls="navLinks">
+        <span class="sr" data-i18n="nav.menu">Menu</span>
+        <span class="menu__bar" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- =============================================================== hero -->
+<section class="hero" id="top" aria-labelledby="hero-h">
+  <canvas class="hero__bg" id="heroBg" aria-hidden="true"></canvas>
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Live captions for dysarthric Mandarin</p>
+      <h1 id="hero-h" data-i18n="hero.h1" data-i18n-html>Say it once.<br /><em>Be understood.</em></h1>
+      <p class="lede" data-i18n="hero.lede">After a stroke, Parkinson's or mouth-cancer surgery, speech can become hard for people to follow and almost impossible for phones and computers. OwnVoice listens and turns that Mandarin speech into captions anyone can read.</p>
+      <div class="cta">
+        <a class="btn btn--lg" href="#extension" data-i18n="hero.cta1">Get the Chrome extension</a>
+        <a class="btn btn--lg btn--ghost" href="/research/" data-i18n="hero.cta2">Try the live demo</a>
+      </div>
+      <ul class="hero__facts">
+        <li data-i18n="hero.f1">Free for non-commercial use</li>
+        <li data-i18n="hero.f2">Runs on your own device</li>
+        <li data-i18n="hero.f3">No account</li>
+      </ul>
+    </div>
+
+    <figure class="tones" aria-labelledby="tones-cap">
+      <div class="tones__head">
+        <span class="tones__tag" data-i18n="tones.tag">The four Mandarin tones</span>
+        <span class="tones__state" id="toneState" aria-hidden="true">four words</span>
+      </div>
+      <canvas id="toneCanvas" class="tones__canvas" role="img"
+        aria-label="Animated pitch contours of the four Mandarin tones: mā (mother), má (hemp), mǎ (horse), mà (scold). They repeatedly flatten into near-straight lines and recover, which is what dysarthria does to pitch."></canvas>
+      <div class="tones__meter" aria-hidden="true">
+        <span data-i18n="tones.healthy">Healthy pitch</span>
+        <span class="tones__track"><span class="tones__fill" id="toneFill"></span></span>
+        <span data-i18n="tones.flat">Flattened</span>
+      </div>
+      <figcaption id="tones-cap" class="tones__cap" data-i18n="tones.cap">Same syllable, four pitch shapes, four different words. Dysarthria flattens pitch first, so the words collapse into one.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ problem -->
+<section class="band" id="problem" aria-labelledby="problem-h">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="eyebrow" data-i18n="prob.eyebrow">The problem</p>
+      <h2 id="problem-h" data-i18n="prob.h2">In Mandarin, pitch is the word.</h2>
+      <p class="sub" data-i18n="prob.sub" data-i18n-html>買 <i>mǎi</i> means buy. 賣 <i>mài</i> means sell. The only difference is the shape of the pitch. Illness flattens that shape before anything else, so ordinary speech recognition hears the wrong word, or no word at all. Drag the slider to see it happen.</p>
+    </div>
+
+    <div class="pairs reveal">
+      <div class="pairs__control">
+        <label for="flatten" data-i18n="prob.slider">Pitch flattening</label>
+        <input id="flatten" type="range" min="0" max="100" value="0" />
+        <output id="flattenOut" for="flatten">0%</output>
+      </div>
+      <div class="pairs__grid" id="pairGrid"><!-- filled by main.js --></div>
+      <p class="fine" data-i18n="prob.fine">Contours are idealised tone shapes for illustration, not measured patient pitch.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= how it works -->
+<section class="band band--alt" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="eyebrow" data-i18n="how.eyebrow">How it works</p>
+      <h2 id="how-h" data-i18n="how.h2">Speak. It listens. They read.</h2>
+    </div>
+    <ol class="steps">
+      <li class="step reveal">
+        <span class="step__n">1</span>
+        <h3 data-i18n="how.1h">You speak</h3>
+        <p data-i18n="how.1p">Talk normally and pause between sentences. No special microphone and no training session first.</p>
+      </li>
+      <li class="step reveal">
+        <span class="step__n">2</span>
+        <h3 data-i18n="how.2h">It listens</h3>
+        <p data-i18n="how.2p">A Whisper speech model fine-tuned for unclear Mandarin turns each phrase into Traditional Chinese text.</p>
+      </li>
+      <li class="step reveal">
+        <span class="step__n">3</span>
+        <h3 data-i18n="how.3h">They read</h3>
+        <p data-i18n="how.3p">The person you are talking to reads the caption on your screen, on a video call, or held up in large text.</p>
+      </li>
+    </ol>
+
+    <div class="hear reveal" id="hear">
+      <div class="hear__left">
+        <p class="eyebrow" data-i18n="hear.eyebrow">Hear the difference</p>
+        <p class="hear__ref" lang="zh-TW">與地主做良性的溝通</p>
+        <p class="hear__gloss" data-i18n="hear.gloss">“to communicate constructively with the landowner”</p>
+        <div class="chips" role="group" aria-label="Severity" data-i18n-aria="hear.group">
+          <button class="chip" type="button" aria-pressed="false" data-src="samples/sample-clean.wav" data-i18n="hear.clean">Clear</button>
+          <button class="chip" type="button" aria-pressed="false" data-src="samples/sample-zh-mild.wav" data-i18n="hear.mild">Mild</button>
+          <button class="chip" type="button" aria-pressed="false" data-src="samples/sample-zh-moderate.wav" data-i18n="hear.mod">Moderate</button>
+          <button class="chip is-on" type="button" aria-pressed="true" data-src="samples/sample-zh-severe.wav" data-i18n="hear.sev">Severe</button>
+        </div>
+        <audio id="player" controls preload="none" src="samples/sample-zh-severe.wav"></audio>
+        <p class="fine" data-i18n="hear.note">A real sentence from a speaker the model never trained on, degraded by our dysarthria simulator. Simulated, not patient speech.</p>
+      </div>
+      <div class="hear__right">
+        <div class="result result--bad">
+          <div class="result__top"><span data-i18n="hear.badTop">Ordinary speech recognition</span><span data-i18n="hear.badPct">44% of characters wrong</span></div>
+          <p class="result__text" lang="zh-TW">與地主做人心的<mark>構同</mark>。</p>
+          <p class="result__note" data-i18n="hear.badNote">The key word is lost: 溝通 (communicate) became 構同, which is not a word.</p>
+        </div>
+        <div class="result result--good">
+          <div class="result__top"><span>OwnVoice</span><span data-i18n="hear.goodPct">11% of characters wrong</span></div>
+          <p class="result__text" lang="zh-TW">與地主做人性的<mark>溝通</mark></p>
+          <p class="result__note" data-i18n="hear.goodNote">Readable. One character is still wrong, so this is an improvement, not a perfect result.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ results -->
+<section class="band" id="results" aria-labelledby="results-h">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="eyebrow" data-i18n="res.eyebrow">Results</p>
+      <h2 id="results-h" data-i18n="res.h2">Tested on real patients, with the limits stated.</h2>
+      <p class="sub" data-i18n="res.sub">The first and third numbers were measured on speakers the model never trained on. The personalised one uses 40 of each patient's own recordings and is scored on their other clips. The analysis was written down before the results existed.</p>
+    </div>
+
+    <div class="stats">
+      <article class="stat stat--cobalt reveal">
+        <p class="stat__tag" data-i18n="res.1tag">Real patients</p>
+        <p class="stat__n">25%</p>
+        <p class="stat__l" data-i18n="res.1l">fewer character errors than stock Whisper on 420 recordings from 21 Mandarin speakers with dysarthria. Better for 20 of the 21.</p>
+        <p class="stat__c" data-i18n="res.1c">Error rate 0.760 → 0.568. Healthy speakers improved too, so part of the gain is not specific to dysarthria. About 57% of characters are still wrong overall.</p>
+      </article>
+      <article class="stat stat--marigold reveal">
+        <p class="stat__tag" data-i18n="res.2tag">Personalised, pre-registered</p>
+        <p class="stat__n">23%</p>
+        <p class="stat__l" data-i18n="res.2l">fewer character errors when a small add-on learns from 40 of a patient's own recordings, on top of a model trained on other patients. Better for 14 of 18 patients.</p>
+        <p class="stat__c" data-i18n="res.2c">Error rate 0.181 → 0.139. Another patient's recordings did not help, which points to the person's own voice as the source of the gain.</p>
+      </article>
+      <article class="stat stat--ink reveal">
+        <p class="stat__tag" data-i18n="res.3tag">Simulated dysarthria</p>
+        <p class="stat__n">41%</p>
+        <p class="stat__l" data-i18n="res.3l">fewer character errors on severe simulated dysarthria, where stock Whisper falls from 89% to 53% of characters correct.</p>
+        <p class="stat__c" data-i18n="res.3c">Error rate 0.288 → 0.168, on recordings we degraded ourselves, not on patient speech.</p>
+      </article>
+    </div>
+
+    <div class="limits reveal">
+      <h3 data-i18n="res.limH">What we have not shown yet</h3>
+      <p data-i18n="res.limP">The patient recordings are short smart-home commands from one public corpus (MDSC / AISHELL-6B), from people with cerebral palsy or Wilson's disease, each recorded in one session. Free conversation, stroke and oral-cancer speech are still untested. Severe speech remains hard. OwnVoice is a communication aid, not a medical device.</p>
+      <p class="limits__note" data-i18n="res.openP">On test sentences that contained a pair of characters never seen in training (103 of the 420 clips), the cut in character errors was smaller: 54%, against 81% on sentences made only of familiar pairs. OwnVoice was tested on short smart-home commands; conversation is harder.</p>
+      <a class="link" href="/research/" data-i18n="res.more">See the research and the live demo →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== products -->
+<section class="band band--alt" id="products" aria-labelledby="products-h">
+  <div class="wrap">
+    <div class="head reveal">
+      <p class="eyebrow" data-i18n="prod.eyebrow">Products</p>
+      <h2 id="products-h" data-i18n="prod.h2">Captions where the conversation happens.</h2>
+    </div>
+
+    <!-- extension -->
+    <article class="product reveal" id="extension" aria-labelledby="ext-h">
+      <div class="product__copy">
+        <span class="badge badge--live" data-i18n="ext.badge">Available now</span>
+        <h3 id="ext-h" data-i18n="ext.h3">Chrome extension</h3>
+        <p data-i18n="ext.p">Captions your microphone, or the audio of any browser tab, so a video call, an online class or a recorded meeting becomes readable while it plays.</p>
+        <ul class="ticks">
+          <li data-i18n="ext.t1">Microphone or tab audio</li>
+          <li data-i18n="ext.t2">English or 中文 panel</li>
+          <li data-i18n="ext.t3">Needs the OwnVoice model running on your computer</li>
+        </ul>
+        <div class="cta">
+          <a class="btn" href="/downloads/ownvoice-extension.zip" download data-i18n="ext.btn">Download the extension (.zip)</a>
+          <a class="btn btn--ghost" href="https://github.com/andrewshih0407/ownvoice" data-i18n="ext.src">Set up the model</a>
+        </div>
+      </div>
+      <details class="install" id="install" open>
+        <summary data-i18n="ext.how">How to install (about a minute)</summary>
+        <p class="install__warn" data-i18n="ext.warn">It is not in the Chrome Web Store yet, so it installs from a folder.</p>
+        <ol>
+          <li data-i18n="ext.s1" data-i18n-html>Download the zip and unzip it. You get a folder called <code>ownvoice-extension</code>.</li>
+          <li data-i18n="ext.s2" data-i18n-html>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>, top right.</li>
+          <li data-i18n="ext.s3" data-i18n-html>Click <b>Load unpacked</b> and choose the <code>ownvoice-extension</code> folder.</li>
+          <li data-i18n="ext.s4" data-i18n-html>Open the tab you want captioned, then click the OwnVoice icon <i>on that tab</i>.</li>
+          <li data-i18n="ext.s5" data-i18n-html>Pick <b>Microphone</b> or <b>This tab’s audio</b>, then press start.</li>
+        </ol>
+      </details>
+    </article>
+
+    <!-- app -->
+    <article class="product product--app reveal" id="app" aria-labelledby="app-h">
+      <div class="product__copy">
+        <span class="badge badge--soon" data-i18n="app.badge">Coming soon</span>
+        <h3 id="app-h" data-i18n="app.h3">The OwnVoice app</h3>
+        <p data-i18n="app.p">For everywhere that isn't a computer: at work, at a service counter, at the doctor. Speak, and your words appear on your phone. The speech model runs on the phone itself, so captions work offline and there is no account to make.</p>
+        <ul class="ticks">
+          <li data-i18n="app.t1">Live captions that run entirely on the phone: offline, no account</li>
+          <li data-i18n="app.t2">Low-confidence captions are marked “not sure”, so you know when to double-check</li>
+          <li data-i18n="app.t3">Show: your words in big text to hold up to a clerk or pharmacist</li>
+          <li data-i18n="app.t4">History is kept on the phone only</li>
+          <li data-i18n="app.t7">Personal voice: record about 40 sentences, build your personal model on a computer, then import it into the app</li>
+          <li data-i18n="app.t5">A weekly speech check-in to notice change over time, with a summary you can export. It is not a medical test</li>
+          <li data-i18n="app.t8">No account to make; there is nothing to sign in to</li>
+          <li data-i18n="app.t6">Read aloud uses the phone's built-in voice, not your own</li>
+        </ul>
+        <div class="stores">
+          <span class="store" aria-disabled="true" data-i18n="app.ios">App Store · coming soon</span>
+          <span class="store" aria-disabled="true" data-i18n="app.android">Google Play · coming soon</span>
+        </div>
+        <a class="link" href="/privacy/" data-i18n="app.priv">How the app handles your data: privacy policy →</a>
+      </div>
+      <div class="phones" role="group" tabindex="0" aria-label="App screens" data-i18n-aria="app.label">
+        <figure class="phone">
+          <div class="phone__frame"><img src="img/app/talk.webp" width="600" height="1225" loading="lazy"
+            alt="The OwnVoice app's Talk screen, in Chinese: a green line reading Mandarin, dysarthria model, on this phone, a prompt to tap the microphone, and Show and Read aloud buttons."
+            data-i18n-alt="app.alt" /></div>
+          <figcaption data-i18n="app.cap1">Talk</figcaption>
+        </figure>
+        <figure class="phone">
+          <div class="phone__frame"><img src="img/app/you.webp" width="600" height="1225" loading="lazy"
+            alt="The app's You tab, in Chinese: a Personal voice card with 0 of 40 sentences recorded, and a Weekly speech check-in card with a start button and a reminder switch that is off."
+            data-i18n-alt="app.alt2" /></div>
+          <figcaption data-i18n="app.cap2">You</figcaption>
+        </figure>
+        <figure class="phone">
+          <div class="phone__frame"><img src="img/app/personal.webp" width="600" height="1225" loading="lazy"
+            alt="The Personal voice screen, in Chinese: four steps (record about 40 short sentences, recordings stay on the phone, export them to a computer to build your model, import the model file back), then a record button and an export button."
+            data-i18n-alt="app.alt3" /></div>
+          <figcaption data-i18n="app.cap3">Personal voice</figcaption>
+        </figure>
+      </div>
+    </article>
+
+    <!-- research demo -->
+    <article class="product product--demo reveal" aria-labelledby="demo-h">
+      <div class="product__copy">
+        <span class="badge" data-i18n="demo.badge">In your browser</span>
+        <h3 id="demo-h" data-i18n="demo.h3">Research demo</h3>
+        <p data-i18n="demo.p">Upload a Mandarin recording and compare stock Whisper with OwnVoice, hear simulated dysarthria, and read how the model was built and tested. It runs on a free server, so a transcript can take up to a minute.</p>
+      </div>
+      <a class="btn" href="/research/" data-i18n="demo.btn">Open the live demo</a>
+    </article>
+  </div>
+</section>
+
+<!-- =========================================================== privacy -->
+<section class="band band--dark" id="privacy" aria-labelledby="privacy-h">
+  <div class="wrap privacy">
+    <div class="reveal">
+      <p class="eyebrow" data-i18n="priv.eyebrow">Privacy</p>
+      <h2 id="privacy-h" data-i18n="priv.h2">Your voice stays yours.</h2>
+    </div>
+    <div class="privacy__list">
+      <div class="reveal">
+        <h3 data-i18n="priv.1h">Recognised on your device</h3>
+        <p data-i18n="priv.1p">The app runs the model on the phone. The extension sends audio only to the model server you run on your own computer.</p>
+      </div>
+      <div class="reveal">
+        <h3 data-i18n="priv.2h">Nothing kept</h3>
+        <p data-i18n="priv.2p">Audio is held in memory until its caption is written, then discarded. No account, no analytics, no ads.</p>
+      </div>
+      <div class="reveal">
+        <h3 data-i18n="priv.3h">Research only with consent</h3>
+        <p data-i18n="priv.3p">We never share recordings. If that ever becomes an option, it will be off by default and need your written consent.</p>
+      </div>
+    </div>
+    <a class="link link--light reveal" href="/privacy/" data-i18n="priv.link">Read the privacy policy →</a>
+  </div>
+</section>
+
+<!-- ============================================================== team -->
+<section class="band" id="team" aria-labelledby="team-h">
+  <div class="wrap team">
+    <div class="reveal">
+      <p class="eyebrow" data-i18n="team.eyebrow">Team</p>
+      <h2 id="team-h" data-i18n="team.h2">The people building OwnVoice.</h2>
+    </div>
+    <ul class="people reveal">
+      <li><span class="avatar" aria-hidden="true">AS</span>Andrew Shih</li>
+      <li><span class="avatar" aria-hidden="true">AD</span>Alexander Du</li>
+      <li><span class="avatar" aria-hidden="true">AL</span>Andy Lin</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================= closing CTA -->
+<section class="closer" aria-labelledby="closer-h">
+  <div class="wrap closer__in reveal">
+    <h2 id="closer-h" data-i18n="close.h2">Try OwnVoice today.</h2>
+    <p data-i18n="close.p">Free for non-commercial use. No account needed.</p>
+    <div class="cta cta--center">
+      <a class="btn btn--lg btn--light" href="#extension" data-i18n="hero.cta1">Get the Chrome extension</a>
+      <a class="btn btn--lg btn--ghost-light" href="/research/" data-i18n="hero.cta2">Try the live demo</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <div class="foot__brand">
+      <a class="brand" href="#top"><img src="favicon.svg" width="22" height="22" alt="" /><span>Own<b>Voice</b></span></a>
+      <p data-i18n="foot.tag">Live captions for Mandarin speech that is hard to understand.</p>
+    </div>
+    <nav class="foot__links" aria-label="Footer">
+      <a href="https://github.com/andrewshih0407/ownvoice">GitHub</a>
+      <a href="/privacy/" data-i18n="foot.privacy">Privacy policy</a>
+      <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/" data-i18n="foot.license">License: PolyForm Noncommercial 1.0.0</a>
+      <a href="/research/" data-i18n="nav.demo">Live demo</a>
+    </nav>
+    <p class="foot__fine" data-i18n="foot.fine">© 2026 OwnVoice. Patient results use the MDSC / AISHELL-6B corpus (CC BY-NC 4.0). Not a medical device; captions can be wrong.</p>
+  </div>
+</footer>
+
+<script src="i18n.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

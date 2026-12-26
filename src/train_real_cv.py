@@ -136,10 +136,20 @@ def train_fold(rows: list[dict], init: str, out: Path, a) -> None:
     tone = a.tone_weight > 0
     if tone:
         model.tone_head = ToneHead(model.config.d_model)  # registered submodule: trained, moved to GPU with the model
+    lora = getattr(a, "lora_rank", 0)
+    if lora and tone:
+        raise SystemExit("--lora-rank and --tone-weight together are not supported")
+    if lora:  # large models on small GPUs: train LoRA on attention, ship the merged plain checkpoint
+        from peft import LoraConfig, get_peft_model
+        model.enable_input_require_grads()  # gradient checkpointing needs grads into the frozen embeddings
+        model = get_peft_model(model, LoraConfig(r=lora, lora_alpha=2 * lora, lora_dropout=0.05,
+                                                 target_modules=["q_proj", "k_proj", "v_proj", "out_proj"]))
+        model.print_trainable_parameters()
     args = Seq2SeqTrainingArguments(
         output_dir=str(out / "ckpt"), per_device_train_batch_size=a.batch_size,
         gradient_accumulation_steps=a.grad_accum, learning_rate=a.lr, num_train_epochs=a.epochs,
         max_steps=a.max_steps, warmup_ratio=0.1, gradient_checkpointing=True, fp16=torch.cuda.is_available(),
+        gradient_checkpointing_kwargs={"use_reentrant": False},
         eval_strategy="no", save_strategy="no", logging_steps=10, report_to=[], seed=a.seed,
         remove_unused_columns=False, dataloader_num_workers=a.workers, optim=a.optim)
     trainer_cls = _tone_trainer_class(a.tone_weight) if tone else Seq2SeqTrainer
@@ -152,7 +162,12 @@ def train_fold(rows: list[dict], init: str, out: Path, a) -> None:
     if tone:  # training-only head: keep it for inspection, ship a plain Whisper checkpoint
         torch.save(model.tone_head.state_dict(), out / "tone_head.pt")
         del model.tone_head
-    trainer.save_model(str(out / "model"))
+    if lora:
+        merged = model.merge_and_unload()
+        merged.config.use_cache = True
+        merged.save_pretrained(str(out / "model"))
+    else:
+        trainer.save_model(str(out / "model"))
     processor.save_pretrained(str(out / "model"))
 
 
@@ -293,6 +308,9 @@ def main() -> None:
                     help="weight of the auxiliary tone CTC loss on the encoder (tone_ctc.py); 0 = off")
     ap.add_argument("--no-text-disjoint", dest="text_disjoint", action="store_false",
                     help="allow training on test transcripts spoken by other speakers (inflates scores)")
+    ap.add_argument("--lora-rank", type=int, default=0,
+                    help="train LoRA of this rank on attention instead of every weight (fits large models in 8 GB); "
+                         "the saved model is merged, a plain Whisper checkpoint. 0 = full fine-tuning")
     ap.add_argument("--optim", default="adamw_torch",
                     help="Trainer optimizer; 'adafactor' needs about half the memory of AdamW for large models")
     ap.add_argument("--workers", type=int, default=0, help="DataLoader workers decoding audio in parallel")

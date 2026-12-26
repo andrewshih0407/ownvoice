@@ -15,6 +15,10 @@
  * decodes with soundfile, which cannot read MediaRecorder's webm/opus. Audio is
  * cut at pauses and each phrase is sent whole, so the delay is one phrase plus
  * one inference rather than a lag that grows the longer someone talks.
+ *
+ * The model picker lists only what the server's GET /models reports. With a
+ * second model chosen, each phrase goes to both in one request and the two
+ * transcripts are shown together.
  */
 
 const TARGET_SR = 16000;
@@ -73,6 +77,44 @@ function encodeWav(pcm, rate) {
   return new Blob([v], { type: "audio/wav" });
 }
 
+/* ----------------------------------------------------------------- models */
+
+let MODELS = [];   // from GET /models, Mandarin-capable only; empty on an older server
+
+function modelName(m) {
+  if (m.id.startsWith("lora:")) return T("live.adapter") + " " + m.id.slice(5);
+  const k = "model." + m.id;
+  return T(k) === k ? m.label : T(k);
+}
+
+function fillPickers() {
+  const main = $("liveModel"), cmp = $("liveCompare");
+  const keep = [main.value, cmp.value];
+  main.replaceChildren(...MODELS.map((m) => new Option(modelName(m), m.id)));
+  cmp.replaceChildren(new Option(T("live.none"), ""),
+    ...MODELS.map((m) => new Option(modelName(m), m.id)));
+  main.value = MODELS.some((m) => m.id === keep[0]) ? keep[0] : (MODELS.find((m) => m.default) || MODELS[0]).id;
+  cmp.value = MODELS.some((m) => m.id === keep[1]) ? keep[1] : "";
+}
+
+async function loadModels() {
+  try {
+    const r = await fetch(API + "/models", { cache: "no-store", headers: HDRS });
+    if (!r.ok) return;
+    MODELS = (await r.json()).models.filter((m) => m.languages.includes("zh"));
+  } catch (e) { return; }
+  if (!MODELS.length) return;
+  fillPickers();
+  $("liveModels").style.display = "flex";
+  window.addEventListener("ownvoice:lang", fillPickers);
+}
+
+function chosenModels() {
+  if (!MODELS.length) return [];
+  const a = $("liveModel").value, b = $("liveCompare").value;
+  return b && b !== a ? [a, b] : [a];
+}
+
 /* ------------------------------------------------------------------- live */
 
 let ctx = null, stream = null, node = null;
@@ -91,21 +133,41 @@ function addLine(text, pending) {
   return p;
 }
 
+function showResults(el, results) {
+  el.className = "live__line";
+  if (results.length < 2) {
+    el.textContent = results[0].transcript || T("live.nothing");
+    return;
+  }
+  el.replaceChildren(...results.map((r) => {
+    const m = MODELS.find((x) => x.id === r.model) || { id: r.model, label: r.label };
+    const row = document.createElement("span");
+    row.style.display = "block";
+    const tag = document.createElement("small");
+    tag.style.opacity = "0.6";
+    tag.textContent = modelName(m) + "  ";
+    row.append(tag, r.transcript || T("live.nothing"));
+    return row;
+  }));
+}
+
 function send(pcm, rate) {
   const el = addLine(T("live.listening"), true);
   const wav = encodeWav(downsample(pcm, rate), TARGET_SR);
+  const ids = chosenModels();
   const fd = new FormData();
   fd.append("file", wav, "chunk.wav");
-  fd.append("mode", "tuned");
+  // An older server has no /models: fall back to the one-model live endpoint.
+  if (ids.length) { fd.append("models", ids.join(",")); fd.append("baseline", "false"); }
+  else fd.append("mode", "tuned");
 
   queue = queue
-    .then(() => fetch(API + "/transcribe_chunk",
+    .then(() => fetch(API + (ids.length ? "/transcribe" : "/transcribe_chunk"),
       { method: "POST", body: fd, headers: HDRS }))
     .then(async (r) => {
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
-      el.className = "live__line";
-      el.textContent = j.transcript || T("live.nothing");
+      showResults(el, j.results || [{ model: "tuned", transcript: j.transcript }]);
     })
     .catch(() => {
       el.className = "live__line is-err";
@@ -191,6 +253,7 @@ async function init() {
   } catch (e) { return; }
 
   section.hidden = false;
+  await loadModels();
   $("liveBtn").addEventListener("click", () => (recording ? stop() : start()));
   window.addEventListener("beforeunload", () => { if (recording) stop(); });
 }

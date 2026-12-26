@@ -12,6 +12,34 @@ export interface ToneScores {
   intelligibility_pct: number;
 }
 
+export interface ModelInfo {
+  /** Id to send as `models` / `mode`: "tuned", "base", "fast", ..., or "lora:<name>". */
+  id: string;
+  label: string;
+  kind: "finetune" | "stock" | "lora";
+  languages: string[];
+  note: string;
+  source: string;
+  base: string | null;
+  loaded: boolean;
+  default: boolean;
+}
+
+/** The models this server can actually run (GET /models). Older servers lack the route. */
+export async function listModels(): Promise<ModelInfo[]> {
+  const res = await fetch(`${API_BASE}/models`, { method: "GET" });
+  if (!res.ok) throw new Error(`Model list failed: ${res.status}`);
+  return (await res.json()).models;
+}
+
+export interface ModelResult {
+  model: string;
+  label: string;
+  transcript: string;
+  elapsed_ms: number;
+  scores?: ToneScores;
+}
+
 export interface TranscribeResult {
   /** Transcript from the dysarthria-adapted model. */
   transcript: string;
@@ -20,6 +48,10 @@ export interface TranscribeResult {
   /** Scores, only present when a reference transcript was supplied. */
   scores?: ToneScores;
   baseline_scores?: ToneScores;
+  /** Wall time for the whole request, all models included. */
+  elapsed_ms?: number;
+  /** One entry per requested model, in request order. */
+  results?: ModelResult[];
   /** Per-syllable tone comparison, when available. */
   tone_diff?: {
     syllable: string;
@@ -38,11 +70,13 @@ export async function checkHealth(): Promise<any> {
 /** Send an audio clip to the fine-tuned ASR. `reference` enables scoring. */
 export async function transcribe(
   file: File | Blob,
-  reference?: string
+  reference?: string,
+  models?: string[]
 ): Promise<TranscribeResult> {
   const fd = new FormData();
   fd.append("file", file, (file as File).name || "clip.wav");
   if (reference) fd.append("reference", reference);
+  if (models?.length) fd.append("models", models.join(","));
   const res = await fetch(`${API_BASE}/transcribe`, {
     method: "POST",
     body: fd,
@@ -73,7 +107,8 @@ export async function simulate(
   return res.blob();
 }
 
-export type LiveMode = "tuned" | "fast";
+/** Any model id from GET /models; "tuned" and "fast" work on every server version. */
+export type LiveMode = string;
 
 export interface ChunkResult {
   transcript: string;

@@ -61,7 +61,6 @@ export function Demo() {
   // defaults to it: transcribing the clean original would demonstrate nothing,
   // since the whole claim is about degraded speech.
   const [useSimulated, setUseSimulated] = useState(true);
-  const [liveOpen, setLiveOpen] = useState(false);
   const fileRef = useRef<File | null>(null);
   const simFileRef = useRef<File | null>(null);
 
@@ -356,14 +355,13 @@ export function Demo() {
             below only appear when a backend is actually reachable. */}
         {health !== "ok" && (
           <Reveal className="live">
-            {!liveOpen ? (
-              <div className="live__cta">
+            <div className="live__cta">
                 <div>
                   <h3 className="live__title">Run the model yourself</h3>
                   <p className="live__note">
                     Upload your own Mandarin clip and run the fine-tuned model
                     on it. It runs on a free tier that sleeps when idle, so if
-                    it has been quiet it may spend a minute waking up — we
+                    it has been quiet it may spend several minutes waking up — we
                     start waking it as soon as you open this page. First
                     transcription also downloads ~1&nbsp;GB of weights; after
                     that each one takes 20–60&nbsp;s on free CPU.
@@ -376,27 +374,10 @@ export function Demo() {
                     run them yourself.
                   </p>
                 </div>
-                <button className="btn" onClick={() => setLiveOpen(true)}>
-                  Launch live demo
-                </button>
+                <a className="btn" href={LIVE_DEMO} target="_blank" rel="noopener noreferrer">
+                  Open the live demo
+                </a>
               </div>
-            ) : (
-              <>
-                <iframe
-                  className="live__frame"
-                  src={`${LIVE_DEMO}/?embed=true`}
-                  title="OwnVoice live demo"
-                  loading="lazy"
-                  allow="microphone"
-                />
-                <p className="live__hint">
-                  Slow to start? It runs on a free CPU tier.{" "}
-                  <a href={LIVE_DEMO} target="_blank" rel="noreferrer">
-                    Open in a new tab ↗
-                  </a>
-                </p>
-              </>
-            )}
           </Reveal>
         )}
 
@@ -419,21 +400,14 @@ export function Demo() {
           border-radius:var(--radius-lg); background:var(--ink); color:var(--cream);
         }
         .live__title { font-size:clamp(1.4rem,2.6vw,2rem); margin-bottom:0.25em; }
-        .live__note { color:rgba(244,239,230,0.78); max-width:46ch; font-size:0.95rem; }
+        .live__note { color:rgba(241,244,252,0.78); max-width:46ch; font-size:0.95rem; }
         .live__cta .btn { background:var(--cream); color:var(--ink); flex-shrink:0; }
         .live__cta .btn:hover { background:var(--sky); }
-        .live__frame {
-          width:100%; height:min(1180px,150vh); border:none;
-          border-radius:var(--radius-lg); background:#0b0a10;
-          box-shadow:0 24px 60px rgba(0,0,0,0.28);
-        }
-        .live__hint { margin-top:10px; font-size:0.85rem; color:var(--ink-soft); }
-        .live__hint a { color:var(--cobalt); }
 
         .health {
           display:flex;align-items:flex-start;gap:10px;margin-top:6px;
           padding:12px 18px;border-radius:14px;font-size:0.9rem;line-height:1.5;
-          background:rgba(20,17,15,0.06);max-width:640px;
+          background:rgba(13,22,54,0.06);max-width:640px;
         }
         .health code{background:rgba(0,0,0,0.12);padding:1px 6px;border-radius:6px;font-size:0.85em}
         .health__dot{width:10px;height:10px;border-radius:999px;background:var(--marigold);margin-top:6px;flex-shrink:0}

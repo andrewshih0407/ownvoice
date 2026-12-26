@@ -123,7 +123,7 @@ export function Limitations() {
         <div className="grid grid--3" style={{ marginTop: "1.4em" }}>
           <Reveal className="tile tile--ink">
             <h3>Short commands, one corpus</h3>
-            <p style={{ color: "rgba(244,239,230,0.82)", marginTop: "0.4em" }}>
+            <p style={{ color: "rgba(241,244,252,0.82)", marginTop: "0.4em" }}>
               The 21 Mandarin patients come from one corpus (MDSC) of short
               smart-home commands, recorded in one session. Free conversation,
               other microphones and other causes such as stroke are still untested.
@@ -131,7 +131,7 @@ export function Limitations() {
           </Reveal>
           <Reveal className="tile tile--ink" delay={70}>
             <h3>There is no audio output</h3>
-            <p style={{ color: "rgba(244,239,230,0.82)", marginTop: "0.4em" }}>
+            <p style={{ color: "rgba(241,244,252,0.82)", marginTop: "0.4em" }}>
               Voice restoration is not built. A voice-conversion route was
               implemented and <em>degraded</em> intelligibility, so it is
               documented as a negative result rather than shipped.
@@ -139,7 +139,7 @@ export function Limitations() {
           </Reveal>
           <Reveal className="tile tile--ink" delay={140}>
             <h3>Tone is not solved</h3>
-            <p style={{ color: "rgba(244,239,230,0.82)", marginTop: "0.4em" }}>
+            <p style={{ color: "rgba(241,244,252,0.82)", marginTop: "0.4em" }}>
               We can measure the tonal failure and show fine-tuning does not fix
               it. That is motivating evidence for the approach, not a solution
               to the problem.

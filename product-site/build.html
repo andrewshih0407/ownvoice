@@ -1,0 +1,2169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>OwnVoice: captions for speech that is hard to understand</title>
+<meta name="description" content="OwnVoice turns unclear Mandarin speech into captions people can read. Free, with public source code, and tested on recordings from 21 patients." />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#f6f7fb" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+/* The self-building page (buildpage.html): a plain grid page, then the builder's marks (.bt-*).
+   Colours are the site's own. */
+:root{
+--blue:#2448e0; --night:#0a1130; --ink:#0d1636; --paper:#f6f7fb; --lift:#fff; --mute:#535d83;
+--rule:#d6dbea; --pale:#c9d3fb; --voice:#ff6a1f;
+--face:'Instrument Sans','Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+--mono:ui-monospace,'Cascadia Code','SF Mono',Menlo,Consolas,monospace;
+--pad:clamp(20px,4vw,48px);
+/* the smooth site's glass (styles.css), shared with try.css */
+--blue-deep:#1b36b4; --big:clamp(1.375rem,2.6vw,2.5rem); --gap:clamp(5rem,10vw,9rem);
+--glass-edge:inset 0 1px 0 rgb(255 255 255/.75),inset 0 0 0 1px rgb(255 255 255/.32),inset 0 -10px 24px -14px rgb(255 255 255/.5);
+--glass-blur:blur(14px) saturate(1.7);
+--g-clear:rgb(255 255 255/.42); --g-blue:rgb(36 72 224/.34); --g-orange:rgb(255 106 31/.34); --g-amber:rgb(255 196 107/.42); --g-night:rgb(10 17 48/.5);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--face);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,dl,dd,figure{margin:0}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance}
+p{text-wrap:pretty}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+em{font-style:normal;color:var(--voice);text-decoration:underline wavy;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.skip{position:fixed;left:12px;top:-80px;z-index:99;padding:10px 14px;background:var(--ink);color:#fff}
+.skip:focus{top:12px}
+
+/* the frame: one centred column with visible edges, like a design file */
+.frame{position:relative;width:min(1200px,100% - 2*var(--pad));margin-inline:auto}
+.s{position:relative}
+.rule{display:block;height:1px;background:var(--rule)}
+.vl{position:absolute;top:0;bottom:0;width:1px;background:var(--rule)}
+.vl-l{left:0}.vl-r{right:0}
+.night .rule,.night .vl,.foot .vl{background:rgb(255 255 255/.14)}
+
+.label{display:flex;align-items:center;gap:10px;margin-bottom:22px;font:500 .8125rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.label b{display:inline-block;padding:6px 8px 5px;background:var(--ink);color:#fff;font-weight:600}
+.night .label{color:rgb(255 255 255/.7)}
+.night .label b{background:var(--voice);color:var(--night)}
+.head{padding:clamp(56px,8vw,96px) clamp(20px,3vw,40px) 40px}
+.head h2{font-size:clamp(2rem,4.2vw,3.5rem);max-width:16ch}
+.head p:not(.label){margin-top:18px;max-width:56ch;color:var(--mute)}
+
+.btn{display:inline-flex;white-space:nowrap;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:1rem;text-decoration:none;border:0;transition:background-color .2s,box-shadow .2s,color .2s}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-ink:hover{background:var(--blue)}
+.btn-line{box-shadow:inset 0 0 0 1.5px var(--rule);background:var(--lift)}
+.btn-line:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn-voice{background:var(--voice);color:var(--night)}
+.btn-voice:hover{background:#fff}
+.btn-line-dark{box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.35);color:#fff}
+.btn-line-dark:hover{box-shadow:inset 0 0 0 1.5px #fff}
+.btn-sm{min-height:38px;padding:0 16px;font-size:.9375rem}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:rgb(246 247 251/.92);backdrop-filter:blur(10px)}
+.nav-in{display:flex;align-items:center;gap:28px;height:64px;padding-inline:clamp(20px,3vw,40px)}
+.brand{font-weight:700;font-size:1.25rem;letter-spacing:-.02em;text-decoration:none}
+.links{display:flex;gap:24px;margin-left:auto}
+.links a{text-decoration:none;color:var(--mute);font-size:.9375rem}
+.links a:hover{color:var(--ink)}
+.lang{background:none;border:0;padding:6px;font-weight:600;white-space:nowrap}
+
+/* hero: copy on the left, a caption card on the right */
+.hero-in{display:grid;grid-template-columns:1.15fr 1fr;min-height:calc(100svh - 65px)}
+.vl-m{left:53.5%}
+.hero-copy{align-self:center;padding:72px clamp(20px,3vw,40px)}
+.tag{font:500 .8125rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.hero h1{font-size:clamp(2.75rem,6vw,5.25rem);letter-spacing:-.035em;line-height:.98}
+.lede{margin-top:26px;max-width:46ch;font-size:1.1875rem;color:var(--mute)}
+.cap{align-self:center;margin:48px clamp(20px,3vw,40px);padding:28px;border-radius:22px;background:var(--night);color:#fff;box-shadow:0 30px 60px -30px rgb(10 17 48/.5)}
+.cap-top{display:flex;align-items:center;gap:14px}
+.cap-lab{font:500 .8125rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:rgb(255 255 255/.7)}
+.play{display:grid;place-items:center;width:48px;height:48px;flex:none;border:0;border-radius:50%;background:var(--voice);color:var(--night)}
+.play svg{width:22px;height:22px;fill:currentColor}
+.play .i-stop,.play.is-on .i-play{display:none}
+.play.is-on .i-stop{display:block}
+.wave{display:flex;align-items:flex-end;gap:4px;height:96px;margin:26px 0}
+.wave i{flex:1;border-radius:2px;background:var(--pale)}
+.rows>div{display:grid;grid-template-columns:9.5em 1fr;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid rgb(255 255 255/.12)}
+.rows dt{font-size:.875rem;color:rgb(255 255 255/.65)}
+.rows dd{font-size:1.375rem;font-weight:700;letter-spacing:.04em}
+
+/* stats strip */
+.stats-in{display:grid;grid-template-columns:repeat(4,1fr)}
+.vl-q1{left:25%}.vl-q2{left:50%}.vl-q3{left:75%}
+.stat{padding:36px clamp(20px,2.5vw,32px) 40px}
+.stat b{display:block;font-size:clamp(2.75rem,5vw,4.25rem);font-weight:600;letter-spacing:-.04em;line-height:1}
+.stat span{display:block;margin-top:12px;max-width:26ch;font-size:.9375rem;color:var(--mute)}
+.stat-own b{color:var(--blue)}
+
+/* tones */
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 clamp(20px,3vw,40px) 96px}
+.tc{display:grid;padding:26px 22px 22px;border-radius:18px;background:var(--lift);box-shadow:0 1px 0 var(--rule),0 12px 30px -22px rgb(13 22 54/.35)}
+.tc b{font-size:3.5rem;font-weight:700;line-height:1}
+.tc i{margin-top:6px;font-style:normal;font-family:var(--mono);color:var(--mute)}
+.tc svg{width:100%;height:64px;margin:18px 0 12px;overflow:visible}
+.tc path{fill:none;stroke:var(--voice);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.tc span{font-size:.9375rem;color:var(--mute)}
+
+/* listening */
+.night{background:var(--night);color:#fff}
+.night .head p:not(.label){color:rgb(255 255 255/.7)}
+.levels{display:flex;flex-wrap:wrap;gap:10px;padding:0 clamp(20px,3vw,40px)}
+.levels button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:rgb(255 255 255/.1);color:#fff;font-weight:600}
+.levels button[aria-pressed="true"]{background:var(--voice);color:var(--night)}
+.console{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start;padding:36px clamp(20px,3vw,40px) 0}
+.play-big{width:72px;height:72px}
+.play-big svg{width:30px;height:30px}
+.rows-big dd{font-size:clamp(1.5rem,3vw,2.25rem)}
+.night .note{padding:24px clamp(20px,3vw,40px) 96px;max-width:70ch;color:rgb(255 255 255/.7)}
+
+/* results */
+.chart{padding:0 clamp(20px,3vw,40px) 96px}
+.plot{display:flex;gap:clamp(4px,.8vw,10px);align-items:flex-end;height:320px}
+.col{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%}
+.col i{flex:1;border-radius:3px 3px 0 0}
+.b-base{background:var(--pale)}
+.b-own{background:var(--blue)}
+.axis{display:block;height:1.5px;background:var(--ink)}
+.chart figcaption{display:flex;flex-wrap:wrap;gap:24px;margin-top:16px;font-size:.9375rem;color:var(--mute)}
+.key::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:3px;vertical-align:-1px}
+.key-base::before{background:var(--pale)}
+.key-own::before{background:var(--blue)}
+
+/* use */
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0 clamp(20px,3vw,40px) 96px}
+.uc{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:28px;border-radius:20px;background:var(--lift);box-shadow:0 1px 0 var(--rule),0 12px 30px -22px rgb(13 22 54/.35)}
+.uc .n{font:500 .8125rem/1 var(--mono);color:var(--mute)}
+.uc h3{font-size:1.75rem}
+.uc p:not(.n):not(.status){color:var(--mute);font-size:.9375rem}
+.uc .btn{margin-top:auto}
+.status{font-size:.875rem;font-weight:600;color:var(--mute)}
+.status.live{color:#11804a}
+.status.live::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:currentColor}
+
+/* faq */
+.qs{padding:0 clamp(20px,3vw,40px) 96px;max-width:880px}
+.qs details{padding:20px 0}
+.qs summary{cursor:pointer;font-size:1.25rem;font-weight:600;list-style:none}
+.qs summary::-webkit-details-marker{display:none}
+.qs summary::after{content:"+";float:right;color:var(--mute)}
+.qs details[open] summary::after{content:"–"}
+.qs details p{margin-top:12px;color:var(--mute);max-width:62ch}
+.qrule{display:block;height:1px;background:var(--rule)}
+
+/* footer */
+.foot{background:var(--night);color:#fff}
+.foot-in{padding:clamp(72px,10vw,120px) clamp(20px,3vw,40px) 40px}
+.foot h2{font-size:clamp(2.25rem,5vw,4rem);max-width:14ch}
+.foot-in>p:not(.legal):not(.count){margin-top:18px;max-width:52ch;color:rgb(255 255 255/.7)}
+.count{margin-top:40px;min-height:1.5em;font:500 .9375rem/1.5 var(--mono);color:var(--voice)}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:40px;padding-top:20px;border-top:1px solid rgb(255 255 255/.12);font-size:.875rem;color:rgb(255 255 255/.55)}
+
+@media (max-width:860px){
+  .links{display:none}
+  .lang{margin-left:auto}
+  .hero-in{grid-template-columns:1fr;min-height:0}
+  .vl-m,.vl-q1,.vl-q3{display:none}
+  .stats-in{grid-template-columns:1fr 1fr}
+  .cards4{grid-template-columns:1fr 1fr}
+  .cards3{grid-template-columns:1fr}
+  .console{grid-template-columns:1fr}
+  .rows>div{grid-template-columns:1fr;gap:2px}
+  .plot{height:220px}
+}
+
+/* ---------------------------------------------- the smooth site's look, once built */
+/* The design-file frame (column edges, rules) is scaffolding: it fades once a section is finished,
+   and without the builder (reduced motion, no script) it is never shown. */
+.vl,.rule{transition:opacity 1.2s ease .3s}
+.bt-built .vl,.bt-built .rule,html:not(.bt) .vl,html:not(.bt) .rule{opacity:0}
+.bt-built .vl-q1,.bt-built .vl-q2,.bt-built .vl-q3,html:not(.bt) .vl-q1,html:not(.bt) .vl-q2,html:not(.bt) .vl-q3{opacity:.7}
+
+/* nav: a floating glass pill */
+.nav{position:fixed;top:12px;left:var(--pad);right:var(--pad);border-radius:999px;background:rgb(246 247 251/.72);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);box-shadow:inset 0 0 0 1px rgb(13 22 54/.14),0 10px 30px -18px rgb(13 22 54/.35)}
+.nav-in{width:100%;height:56px;padding:0 6px 0 22px}
+.nav .rule{position:absolute;left:24px;right:24px;bottom:0;opacity:0}
+.hero-in{padding-top:72px}
+
+/* light behind the glass */
+.hero,.tones,.results{isolation:isolate;overflow-x:clip}
+.hero::before,.hero::after,.tones::before,.results::before{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(80px);pointer-events:none}
+.hero::before{width:46vw;height:46vw;right:-10vw;top:4%;background:var(--blue);opacity:.32}
+.hero::after{width:28vw;height:28vw;right:22vw;bottom:-6%;background:var(--voice);opacity:.28}
+.tones::before{width:36vw;height:36vw;left:-10vw;bottom:0;background:var(--voice);opacity:.16}
+.results::before{width:40vw;height:40vw;right:-12vw;top:20%;background:var(--blue);opacity:.16}
+.cap{box-shadow:var(--glass-edge),0 40px 80px -36px rgb(10 17 48/.6)}
+
+/* tone and use cards: tinted glass */
+.tc,.uc{background:rgb(255 255 255/.58);box-shadow:var(--glass-edge),0 24px 48px -30px rgb(13 22 54/.35);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.tc:nth-child(2),.uc:nth-child(1){background:linear-gradient(160deg,var(--g-blue),rgb(255 255 255/.5))}
+.tc:nth-child(3),.uc:nth-child(3){background:linear-gradient(160deg,var(--g-amber),rgb(255 255 255/.5))}
+.tc:nth-child(4){background:linear-gradient(160deg,var(--g-orange),rgb(255 255 255/.5))}
+
+/* listening: an inset night card, like the smooth site's */
+.s.night{margin:24px var(--pad);border-radius:var(--big);overflow:hidden;box-shadow:0 40px 80px -40px rgb(10 17 48/.55)}
+.levels button{box-shadow:var(--glass-edge);background:linear-gradient(160deg,#323a63,#1c2449)}
+
+/* results: the chart on a glass panel */
+.chart{margin:0 clamp(20px,3vw,40px) 96px;padding:clamp(20px,3vw,36px);border-radius:24px;background:rgb(255 255 255/.6);box-shadow:var(--glass-edge),0 30px 60px -30px rgb(13 22 54/.3);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+
+/* try it: try.css styles the inside; here it sits in the page's frame */
+.s.try{padding:0;overflow:clip}
+.try-body{padding:clamp(56px,8vw,96px) clamp(20px,3vw,40px) 96px}
+.try h2{font-size:clamp(2rem,4.2vw,3.5rem);max-width:16ch}
+
+/* footer: the same rounded night as the listening card */
+.foot{margin:0 var(--pad) var(--pad);border-radius:var(--big)}
+
+@media (prefers-reduced-transparency:reduce){.nav,.tc,.uc,.chart{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (max-width:860px){.s.night,.foot{margin-inline:12px}}
+
+/* --------------------------------------------------- the builder's marks (build.js) */
+/* not built yet: clipped away. Only build.js adds these classes, so without it the page is whole. */
+.bt-wait{clip-path:inset(0 100% 100% 0)}
+.bt-wait[data-b="fill"]{clip-path:none;background:transparent!important;color:var(--ink)}
+.bt-fillin{transition:background-color .6s,color .6s}
+/* a placeholder: flat gray, no colour, corners or shadow yet */
+.bt-gray{background:#dcdfe6!important;box-shadow:none!important;border-radius:2px!important;transition:none}
+.bt-gray.bt-leaf{color:transparent!important}
+.bt-gray.bt-leaf>*{visibility:hidden}
+.bt-styling{transition:background-color .45s,border-radius .45s,box-shadow .45s,color .45s}
+path.bt-wait{clip-path:none;stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+
+.bt-layer{position:absolute;left:0;top:0;width:100%;z-index:40;pointer-events:none;overflow:hidden;--sel:#1f8bff}
+.bt-cur{position:absolute;left:0;top:0;will-change:transform}
+.bt-cur svg{position:absolute;width:22px;height:22px;max-width:none;overflow:visible;filter:drop-shadow(0 1px 1.5px rgb(0 0 0/.3))}
+.bt-cur .fill{fill:var(--c);stroke:#fff;stroke-width:1.5;stroke-linejoin:round;paint-order:stroke}
+.bt-cur .line{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round}
+.bt-cur .halo{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round}
+.bt-box{position:absolute;left:0;top:0;border:1px solid var(--sel)}
+.bt-box i{position:absolute;width:7px;height:7px;background:#fff;border:1px solid var(--sel)}
+.bt-box i:nth-of-type(1){left:-4px;top:-4px}.bt-box i:nth-of-type(2){right:-4px;top:-4px}
+.bt-box i:nth-of-type(3){left:-4px;bottom:-4px}.bt-box i:nth-of-type(4){right:-4px;bottom:-4px}
+.bt-badge{position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;padding:1px 5px;border-radius:3px;background:var(--sel);color:#fff;font:600 10.5px/15px var(--face);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt-caret{position:absolute;left:0;top:0;width:1.5px;background:var(--sel)}
+.bt-rulers{position:fixed;inset:0;z-index:41;pointer-events:none;opacity:0;transition:opacity .4s}
+.bt-rulers.on{opacity:1}
+@media (max-width:600px){.bt-rulers{display:none}}   /* on a phone the rulers would cover the page edge */
+
+@media print{.bt-wait,.bt-gray{clip-path:none!important;visibility:visible!important}.bt-layer,.bt-rulers{display:none}}
+/* The "Try it" section (try.js, live.js): shared by index.html and buildpage.html.
+   Needs the page to define --ink --mute --rule --night --blue --voice --mono --pad --gap --big and the glass tokens. */
+.try .live{margin:0 var(--pad) var(--gap);padding:clamp(1.625rem,4vw,4rem);border-radius:var(--big);background:var(--blue);color:#fff;display:grid;gap:18px}
+.live-bar{display:flex;align-items:center;gap:18px}
+.live-bar .is-rec{background:var(--voice)}
+.live-meter{flex:1;height:8px;border-radius:9px;background:rgb(255 255 255/.25);overflow:hidden}
+.live-meter div{height:100%;width:0;background:#fff}
+.live-out{min-height:120px;max-height:340px;overflow-y:auto;padding:18px 20px;border-radius:14px;background:var(--blue-deep);font-size:clamp(1.25rem,2.2vw,1.75rem);font-weight:600}
+.live__line{margin-bottom:8px}
+.live__line.is-pending{opacity:.7;font-weight:400}
+.live__line.is-err{font-size:1.0625rem;font-weight:400}
+.live-err:empty{display:none}
+/* ---- try it: simulator, file transcription, live captions ---- */
+.try{position:relative;padding:var(--gap) var(--pad);overflow:hidden;isolation:isolate}
+.try::before,.try::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}
+.try::before{width:44vw;height:44vw;left:-12vw;top:8%;background:var(--blue)}
+.try::after{width:34vw;height:34vw;right:-8vw;bottom:4%;background:var(--voice)}
+.try h2{max-width:20ch;margin-bottom:1.25rem}
+.try-server{display:inline-flex;align-items:center;gap:10px;margin-bottom:2rem;padding:8px 14px;border-radius:99px;background:var(--g-clear);box-shadow:var(--glass-edge);backdrop-filter:var(--glass-blur);font:500 .875rem/1.2 var(--mono)}
+.try-server::before{content:"";width:9px;height:9px;border-radius:50%;background:#9aa3bf}
+.try-server[data-state="up"]::before{background:#1fa463;box-shadow:0 0 0 4px rgb(31 164 99/.2)}
+.try-server[data-state="down"]::before{background:var(--voice)}
+.try-tabs{display:flex;flex-wrap:wrap;gap:6px;width:max-content;max-width:100%;padding:6px;border-radius:18px;background:var(--g-clear);box-shadow:var(--glass-edge);backdrop-filter:var(--glass-blur)}
+.try-tabs [role="tab"]{padding:12px 18px;border:0;border-radius:13px;background:none;font:600 1rem/1 inherit;color:var(--ink);cursor:pointer;transition:background .25s,color .25s}
+.try-tabs [role="tab"]:hover{background:rgb(255 255 255/.5)}
+.try-tabs [aria-selected="true"]{background:var(--ink);color:#fff}
+.try-tabs [role="tab"]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.try-panel{display:grid;gap:22px;max-width:980px;margin-top:14px;padding:clamp(1.5rem,3.4vw,3rem);border-radius:var(--big);background:rgb(255 255 255/.55);box-shadow:var(--glass-edge),0 30px 60px -30px rgb(13 22 54/.35);backdrop-filter:var(--glass-blur)}
+.try-panel[hidden]{display:none}
+.try-panel > p:first-child{max-width:60ch;font-size:1.0625rem}
+.try-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.try-k{min-width:6.5rem;font:500 .8125rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg [role="radio"],.seg-file span{display:inline-block;padding:10px 16px;border:1px solid var(--rule);border-radius:12px;background:rgb(255 255 255/.7);font:500 .9375rem/1.1 inherit;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s}
+.seg [role="radio"]:hover,.seg-file:hover span{border-color:var(--blue)}
+.seg [aria-checked="true"],.seg-file.is-on span{background:var(--g-blue);border-color:var(--blue);box-shadow:var(--glass-edge)}
+.seg-file{position:relative}
+.seg-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg-file input:focus-visible + span{outline:2px solid var(--blue);outline-offset:2px}
+.seg-file-big span{padding:14px 20px;border-style:dashed;max-width:22rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.try-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.try-pair figure{margin:0;display:grid;gap:8px;padding:14px;border-radius:16px;background:rgb(255 255 255/.6);box-shadow:inset 0 0 0 1px var(--rule)}
+.try-pair figure:last-child{background:var(--g-orange);box-shadow:var(--glass-edge)}
+.try-pair figcaption{font:500 .8125rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.try .wave{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;color:var(--ink)}
+.try-pair figure:last-child .wave{color:#9a3412}
+.wave-play{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:currentColor;cursor:pointer;transition:transform .2s}
+.wave-play:hover{transform:scale(1.06)}
+.wave-play:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.wave-play svg{width:20px;height:20px;fill:#fff}
+.try .wave .i-pause,.try .wave.is-playing .i-play{display:none}
+.try .wave.is-playing .i-pause{display:inline}
+.try .wave canvas{width:100%;height:52px;cursor:pointer}
+.wave-t{font:500 .8125rem/1 var(--mono);font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
+.res-t mark{background:none;color:#c2410c;text-decoration:underline 2px wavy rgb(255 106 31/.7);text-underline-offset:5px}
+.try-ref{display:grid;gap:8px;max-width:30rem;font-weight:500}
+.try-ref input{padding:12px 14px;border:1px solid var(--rule);border-radius:12px;background:#fff;font:inherit}
+.try-ref input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.try-panel .btn{justify-self:start}
+.try-panel .btn:disabled{opacity:.5;cursor:wait}
+.try-msg:empty{display:none}
+.try-msg{color:var(--mute)}
+.try-res{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.try-res[hidden]{display:none}
+.res-card{padding:18px 20px;border-radius:16px;background:rgb(255 255 255/.7);box-shadow:inset 0 0 0 1px var(--rule)}
+.res-ours{background:var(--g-blue);box-shadow:var(--glass-edge)}
+.res-k{font:500 .8125rem/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.res-t{margin:.6rem 0;font-size:clamp(1.25rem,2.2vw,1.75rem);font-weight:600}
+.res-s{font-weight:500}
+.try .live{margin:14px 0 0;color:var(--ink);background:rgb(255 255 255/.55);display:grid}
+.try .live[hidden]{display:none}
+.try .live-meter{background:var(--rule)}
+.try .live-meter div{background:var(--blue)}
+.try .live-out{background:var(--night);color:#fff}
+.live-models{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}
+.live-models[hidden]{display:none}
+.try-fine{font-size:.9375rem;color:var(--mute)}
+.try-off{max-width:60ch;margin-top:1.5rem}
+.try-off a{color:var(--blue);font-weight:600}
+@media(max-width:700px){.try-pair,.try-res{grid-template-columns:1fr}.try-tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.try-tabs [role="tab"]{padding:10px 6px;font-size:.875rem;line-height:1.2}.try-row{flex-direction:column;align-items:flex-start;gap:8px}}
+@media(prefers-reduced-transparency:reduce){.try-panel,.try-tabs,.try-server{background:#fff;backdrop-filter:none}}
+</style>
+<script>
+/* the page is put together on screen by build.js; without motion (or without scripts) it is simply there */
+try { if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("bt"); } catch (e) {}
+</script>
+</head>
+<!-- data-b says how the builder puts each element on the page:
+     line = drawn with a pen, box = dragged out as a gray placeholder and styled after,
+     text = typed, path = traced, fill = a section background poured in. -->
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="nav">
+  <div class="frame nav-in">
+    <a class="brand" href="#top" data-b="text">OwnVoice</a>
+    <nav class="links" aria-label="Main">
+      <a href="#tones" data-b="text" data-i18n="nav.what">What it is</a>
+      <a href="#results" data-b="text" data-i18n="nav.results">Results</a>
+      <a href="#try" data-b="text" data-i18n="lab.try">Try it</a>
+      <a href="#use" data-b="text" data-i18n="nav.use">Use it</a>
+      <a href="#faq" data-b="text" data-i18n="nav.faq">Questions</a>
+      <a href="/contact.html" data-b="text" data-i18n="nav.contact">Contact</a>
+    </nav>
+    <button id="langBtn" class="lang" type="button" data-b="text" aria-label="Switch to Chinese">中文</button>
+    <a class="btn btn-ink btn-sm" data-b="box" href="#try" data-i18n="nav.demo">Live demo</a>
+  </div>
+  <i class="rule" data-b="line"></i>
+</header>
+
+<main id="main">
+
+<section class="s hero" id="top" aria-labelledby="heroTitle">
+  <div class="frame hero-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i><i class="vl vl-m" data-b="line"></i>
+    <div class="hero-copy">
+      <h1 id="heroTitle" data-b="text" data-i18n="bp.h1">Captions for speech that is hard to understand</h1>
+      <p class="lede" data-b="text" data-i18n="hero.lede">A stroke, Parkinson’s disease and many other conditions can slur speech until people and phones stop understanding it. OwnVoice is a speech recognizer trained on that kind of speech. It writes down what was said.</p>
+      <div class="ctas">
+        <a class="btn btn-ink" data-b="box" href="#try" data-i18n="hero.cta">Try the live demo</a>
+        <a class="btn btn-line" data-b="box" href="#listen" data-i18n="hero.more">Listen to an example</a>
+      </div>
+    </div>
+    <div class="cap" data-b="box">
+      <div class="cap-top">
+        <button class="play" id="heroPlay" type="button" data-b="box" aria-label="Play a slurred sentence" data-i18n-aria="hero.play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg>
+        </button>
+        <p class="cap-lab" data-b="text" data-i18n="bp.capLab">Severe slurring, one sentence</p>
+      </div>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+      <dl class="rows">
+        <div><dt data-b="text" data-i18n="hear.said">What was said</dt><dd data-b="text" lang="zh-TW">與地主做良性的溝通</dd></div>
+        <div><dt data-b="text" data-i18n="hear.base">Whisper hears</dt><dd data-b="text" lang="zh-TW">與地主做人<em>心</em>的<em>構同</em></dd></div>
+        <div><dt data-b="text" data-i18n="hear.ours">OwnVoice hears</dt><dd data-b="text" lang="zh-TW">與地主做<em>人</em>性的溝通</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="s stats" aria-label="Results in numbers">
+  <i class="rule" data-b="line"></i>
+  <div class="frame stats-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <i class="vl vl-q1" data-b="line"></i><i class="vl vl-q2" data-b="line"></i><i class="vl vl-q3" data-b="line"></i>
+    <p class="stat"><b data-b="text">21</b><span data-b="text" data-i18n="bp.s1">Mandarin-speaking patients, each tested by a model that had never heard them</span></p>
+    <p class="stat"><b data-b="text">75</b><span data-b="text" data-i18n="res.big1">errors per 100 characters, Whisper</span></p>
+    <p class="stat stat-own"><b data-b="text">16</b><span data-b="text" data-i18n="res.big2">errors per 100 characters, OwnVoice</span></p>
+    <p class="stat"><b data-b="text">0.6%</b><span data-b="text" data-i18n="bp.s4">of syllables heard with the wrong tone, down from 10.1%</span></p>
+  </div>
+  <i class="rule" data-b="line"></i>
+</section>
+
+<section class="s tones" id="tones" aria-labelledby="toneTitle">
+  <div class="frame tones-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">01</b> <span data-b="text" data-i18n="lab.what">What it is</span></p>
+      <h2 id="toneTitle" data-b="text" data-i18n="tone.h2">Why pitch matters in Mandarin</h2>
+      <p data-b="text" data-i18n="bp.toneP">In Mandarin, one syllable can mean four different words depending on its pitch. Many speech conditions flatten pitch, so these four start to sound alike. OwnVoice was trained to tell them apart anyway.</p>
+    </div>
+    <div class="cards4">
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">媽</b><i data-b="text">mā</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 14H294"/></svg><span data-b="text" data-i18n="tone.1">mother</span></div>
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">麻</b><i data-b="text">má</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 54C100 56 190 40 294 12"/></svg><span data-b="text" data-i18n="tone.2">hemp</span></div>
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">馬</b><i data-b="text">mǎ</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 66C70 92 130 100 170 88S250 50 294 32"/></svg><span data-b="text" data-i18n="tone.3">horse</span></div>
+      <div class="tc" data-b="box"><b data-b="text" lang="zh-TW">罵</b><i data-b="text">mà</i><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path data-b="path" d="M6 10C110 16 200 50 294 92"/></svg><span data-b="text" data-i18n="tone.4">to scold</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="s night" id="listen" data-b="fill" aria-labelledby="hearTitle">
+  <div class="frame night-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">02</b> <span data-b="text" data-i18n="lab.hear">Listen</span></p>
+      <h2 id="hearTitle" data-b="text" data-i18n="hear.h2">One sentence, four levels of slurring</h2>
+    </div>
+    <div class="levels" role="group" aria-label="Pick how hard the speech is to follow" data-i18n-aria="hear.pick">
+      <button type="button" data-b="box" data-level="0" aria-pressed="true" data-i18n="hear.0">Clear</button>
+      <button type="button" data-b="box" data-level="1" aria-pressed="false" data-i18n="hear.1">Mild</button>
+      <button type="button" data-b="box" data-level="2" aria-pressed="false" data-i18n="hear.2">Moderate</button>
+      <button type="button" data-b="box" data-level="3" aria-pressed="false" data-i18n="hear.3">Severe</button>
+    </div>
+    <div class="console">
+      <button class="play play-big" id="playBtn" type="button" data-b="box" aria-label="Play this sentence">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg>
+      </button>
+      <dl class="rows rows-big" aria-live="polite">
+        <div><dt data-b="text" data-i18n="hear.said">What was said</dt><dd data-b="text" lang="zh-TW">與地主做良性的溝通</dd></div>
+        <div><dt data-b="text" data-i18n="hear.base">Whisper hears</dt><dd data-b="text" id="baseText" lang="zh-TW">與地主做人性的溝通</dd></div>
+        <div><dt data-b="text" data-i18n="hear.ours">OwnVoice hears</dt><dd data-b="text" id="ownText" lang="zh-TW">與地主做人性的溝通</dd></div>
+      </dl>
+    </div>
+    <p class="note" id="hearNote" data-b="text"></p>
+  </div>
+  <audio id="player" preload="none"></audio>
+</section>
+
+<section class="s results" id="results" aria-labelledby="resTitle">
+  <div class="frame results-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">03</b> <span data-b="text" data-i18n="lab.res">Results</span></p>
+      <h2 id="resTitle" data-b="text" data-i18n="res.h2">Fewer errors for all 21 Mandarin-speaking patients</h2>
+      <p data-b="text" data-i18n="bp.resP">Each pair of bars is one patient. The pale bar is how many errors Whisper made per 100 characters. The blue bar is OwnVoice, listening to someone it had never heard.</p>
+    </div>
+    <figure class="chart">
+      <div class="plot" id="plot" role="img" aria-label="Errors per 100 characters for 21 patients. Whisper averages 75, OwnVoice averages 16, and every patient improved." data-i18n-aria="res.alt"></div>
+      <i class="axis" data-b="line"></i>
+      <figcaption>
+        <span class="key key-base" data-b="text" data-i18n="res.kBase">Whisper, average 75</span>
+        <span class="key key-own" data-b="text" data-i18n="res.kOwn">OwnVoice, average 16</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="s try" id="try" aria-labelledby="tryTitle">
+  <i class="rule" data-b="line"></i>
+  <div class="frame try-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="try-body">
+  <p class="label"><b data-b="box">04</b> <span data-b="text" data-i18n="lab.try">Try it</span></p>
+  <h2 id="tryTitle" data-b="text" data-i18n="try.h2">Everything the model does, in your browser</h2>
+  <p class="try-server" id="tryServer" role="status" data-state="checking" data-i18n="try.checking">Looking for the model server…</p>
+
+  <div class="try-tabs" data-b="box" role="tablist" aria-label="Demos">
+    <button type="button" role="tab" id="tabSim" aria-controls="panSim" aria-selected="true" data-i18n="try.t1">Dysarthria simulator</button>
+    <button type="button" role="tab" id="tabFile" aria-controls="panFile" aria-selected="false" tabindex="-1" data-i18n="try.t2">Transcribe a file</button>
+    <button type="button" role="tab" id="tabLive" aria-controls="panLive" aria-selected="false" tabindex="-1" data-i18n="try.t3">Live captions</button>
+  </div>
+
+  <div class="try-panel" data-b="box" role="tabpanel" id="panSim" aria-labelledby="tabSim">
+    <p data-i18n="try.simP">Take a clear recording and hear how it changes as dysarthria gets more severe. This is the same simulator we used to make training data.</p>
+    <div class="try-row">
+      <span class="try-k" data-i18n="try.src">Recording</span>
+      <div class="seg" role="radiogroup" id="simSrc">
+        <button type="button" role="radio" aria-checked="true" data-v="zh" data-i18n="try.srcZh">Mandarin sample</button>
+        <button type="button" role="radio" aria-checked="false" data-v="en" data-i18n="try.srcEn">English sample</button>
+        <label class="seg-file"><input type="file" id="simFile" accept="audio/*" /><span data-i18n="try.own">Your own file</span></label>
+      </div>
+    </div>
+    <div class="try-row">
+      <span class="try-k" data-i18n="try.sev">Severity</span>
+      <div class="seg" role="radiogroup" id="simSev">
+        <button type="button" role="radio" aria-checked="false" data-v="mild" data-i18n="hear.1">Mild</button>
+        <button type="button" role="radio" aria-checked="true" data-v="moderate" data-i18n="hear.2">Moderate</button>
+        <button type="button" role="radio" aria-checked="false" data-v="severe" data-i18n="hear.3">Severe</button>
+      </div>
+    </div>
+    <div class="try-pair">
+      <figure><figcaption data-i18n="try.before">Before</figcaption><div class="wave"><button class="wave-play" type="button" data-i18n-aria="try.play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><canvas aria-hidden="true"></canvas><span class="wave-t">0:00</span><audio id="simIn" preload="metadata"></audio></div></figure>
+      <figure><figcaption data-i18n="try.after">After the simulator</figcaption><div class="wave"><button class="wave-play" type="button" data-i18n-aria="try.play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><canvas aria-hidden="true"></canvas><span class="wave-t">0:00</span><audio id="simOut" preload="metadata"></audio></div></figure>
+    </div>
+    <p class="try-msg" id="simMsg" role="status"></p>
+    <button class="btn btn-ink" type="button" id="simSend" data-i18n="try.toFile">Transcribe this clip</button>
+  </div>
+
+  <div class="try-panel" role="tabpanel" id="panFile" aria-labelledby="tabFile" hidden>
+    <p data-i18n="try.fileP">Give it a recording and see what our model hears next to stock Whisper. Add what was actually said and it scores both.</p>
+    <div class="try-row">
+      <label class="seg-file seg-file-big"><input type="file" id="fileIn" accept="audio/*" /><span id="fileName" data-i18n="try.pick">Choose an audio file</span></label>
+      <div class="seg" role="radiogroup" id="fileLang">
+        <button type="button" role="radio" aria-checked="true" data-v="zh" data-i18n="try.zh">Mandarin</button>
+        <button type="button" role="radio" aria-checked="false" data-v="en" data-i18n="try.en">English</button>
+      </div>
+    </div>
+    <label class="try-ref"><span data-i18n="try.ref">What was said (optional)</span><input type="text" id="fileRef" maxlength="200" autocomplete="off" /></label>
+    <button class="btn btn-ink" type="button" id="fileGo" data-i18n="try.go">Transcribe</button>
+    <p class="try-msg" id="fileMsg" role="status"></p>
+    <div class="try-res" id="fileRes" hidden>
+      <div class="res-card res-ours"><p class="res-k" data-i18n="try.ours">OwnVoice</p><p class="res-t" id="resOurs"></p><p class="res-s" id="resOursS"></p></div>
+      <div class="res-card"><p class="res-k" data-i18n="try.stock">Stock Whisper</p><p class="res-t" id="resBase"></p><p class="res-s" id="resBaseS"></p></div>
+    </div>
+  </div>
+
+  <div class="try-panel live" role="tabpanel" id="panLive" aria-labelledby="tabLive" hidden>
+    <p data-i18n="live.sub">Allow the microphone and speak Mandarin. Pause between sentences and each one shows up below.</p>
+    <div class="live-bar">
+      <button class="btn" id="liveBtn" type="button" data-i18n="live.btn">Start captions</button>
+      <div class="live-meter" aria-hidden="true"><div id="liveLevel"></div></div>
+    </div>
+    <div class="live-models" id="liveModels" hidden>
+      <label><span data-i18n="live.model">Model</span> <select id="liveModel"></select></label>
+      <label><span data-i18n="live.compare">Compare with</span> <select id="liveCompare"></select></label>
+    </div>
+    <p class="live-err" id="liveErr" role="alert"></p>
+    <div class="live-out" id="liveOut" aria-live="polite"></div>
+    <p class="try-fine" data-i18n="live.note">Your voice goes to the model, becomes text, and is then thrown away.</p>
+  </div>
+
+  <p class="try-off" id="tryOff" hidden><span data-i18n="try.off">The model server is asleep right now, so uploads and live captions are off. The simulator still plays our pre-made clips. You can also use the hosted demo:</span> <a href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="use.1b">Try the live demo</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="s use" id="use" aria-labelledby="useTitle">
+  <i class="rule" data-b="line"></i>
+  <div class="frame use-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">05</b> <span data-b="text" data-i18n="lab.use">Use it</span></p>
+      <h2 id="useTitle" data-b="text" data-i18n="use.h2">What is available, and what is not yet</h2>
+    </div>
+    <div class="cards3">
+      <article class="uc" data-b="box">
+        <p class="n" data-b="text">1/3</p>
+        <h3 data-b="text" data-i18n="use.1h">Live demo</h3>
+        <p class="status live" data-b="text" data-i18n="st.now">Working now</p>
+        <p data-b="text" data-i18n="use.1p">Upload a Mandarin recording and read the transcript. It runs on a free server that sleeps when idle and can take several minutes to wake. The audio is sent to that server, so please don’t upload anything private.</p>
+        <a class="btn btn-ink" data-b="box" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="use.1b">Try the live demo</a>
+      </article>
+      <article class="uc" data-b="box">
+        <p class="n" data-b="text">2/3</p>
+        <h3 data-b="text" data-i18n="use.2h">Chrome extension</h3>
+        <p class="status live" data-b="text" data-i18n="st.beta">Working, manual install</p>
+        <p data-b="text" data-i18n="use.2p">Shows captions of your microphone in a Chrome side panel. It can also caption a tab, such as a video call, but that mode has not been fully tested. The model runs on your own computer.</p>
+        <a class="btn btn-ink" data-b="box" href="/downloads/ownvoice-extension.zip" download data-i18n="ext.btn">Download the extension</a>
+      </article>
+      <article class="uc" data-b="box">
+        <p class="n" data-b="text">3/3</p>
+        <h3 data-b="text" data-i18n="use.3h">Phone app</h3>
+        <p class="status" data-b="text" data-i18n="st.design">Designed, not built yet</p>
+        <p data-b="text" data-i18n="use.3p">Made for talking face to face. Speak, then turn the phone around so the other person can read the last sentence in large type.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="s faq" id="faq" aria-labelledby="faqTitle">
+  <i class="rule" data-b="line"></i>
+  <div class="frame faq-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <div class="head">
+      <p class="label"><b data-b="box">06</b> <span data-b="text" data-i18n="lab.faq">Questions</span></p>
+      <h2 id="faqTitle" data-b="text" data-i18n="faq.h2">Questions people ask</h2>
+    </div>
+    <div class="qs">
+      <details><summary data-b="text" data-i18n="faq.q1">Does my voice leave my computer?</summary><p data-i18n="faq.a1">Not if you run the model yourself. The Chrome extension and the local model keep the audio on your computer, and there is no account. The online demo is the one exception, because it uses a shared server.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q2">Is OwnVoice a medical device?</summary><p data-i18n="faq.a2">No. It is a research project. Use it to help a conversation along, not for diagnosis or treatment.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q3">Does it work in English?</summary><p data-i18n="faq.a3">Partly. Across 8 English-speaking patients, errors per 100 characters fell from 50 to 36, a smaller gain than in Mandarin.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q4">What did the tests cover?</summary><p data-i18n="faq.a4">Short smart-home commands from research recordings of 21 Mandarin-speaking patients. Each person was tested by a model that had never heard them. The model you can download today is an earlier one; on these patients it averaged 57 errors per 100 characters.</p></details>
+      <i class="qrule" data-b="line"></i>
+      <details><summary data-b="text" data-i18n="faq.q5">Does it cost anything?</summary><p data-i18n="faq.a5">No. It is free for noncommercial use under the PolyForm Noncommercial License.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="s foot" data-b="fill">
+  <div class="frame foot-in">
+    <i class="vl vl-l" data-b="line"></i><i class="vl vl-r" data-b="line"></i>
+    <h2 data-b="text" data-i18n="foot.h2">Running it privately</h2>
+    <p data-b="text" data-i18n="foot.p">Run the model on your own computer and the audio never leaves it. There is no account. The online demo is the one exception, because it uses a shared server.</p>
+    <div class="ctas">
+      <a class="btn btn-voice" data-b="box" href="#try" data-i18n="hero.cta">Try the live demo</a>
+      <a class="btn btn-line-dark" data-b="box" href="https://github.com/andrewshih0407/ownvoice" rel="noopener" data-i18n="code.gh">Source on GitHub</a>
+    </div>
+    <p class="count" id="btCount" aria-live="polite"></p>
+    <p class="legal"><span data-b="text" data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><span data-b="text" data-i18n="foot.med">A research project, not a medical device</span></p>
+  </div>
+</footer>
+
+<script>
+/**
+ * English / Traditional Chinese for the product site.
+ *
+ * The page ships with the English copy inline so it reads correctly before any
+ * script runs. Every translatable node carries data-i18n="<key>", and apply()
+ * rewrites them from the table below. Keys whose copy needs markup (code spans,
+ * bold, a line break) are marked data-i18n-html and set with innerHTML; those
+ * strings are static content from this file, never anything a visitor supplies.
+ *
+ * The choice is remembered in localStorage so a Chinese reader does not have to
+ * switch on every visit. Nothing here is sent anywhere.
+ */
+
+const LANGS = ["en", "zh"];
+const LKEY = "ownvoice.lang";
+
+const STR = {
+  en: {
+    "skip": "Skip to content",
+    "nav.tone": "Why pitch matters",
+    "nav.results": "Results",
+    "nav.use": "Use it",
+    "nav.code": "Code",
+    "nav.demo": "Live demo",
+    "hero.lede": "When a stroke or Parkinson’s slurs someone’s speech, the people around them start to struggle to follow, and so does their phone. OwnVoice is a speech recognizer we trained on that kind of speech, so it can write down what they actually said.",
+    "hero.cta": "Try the live demo",
+    "hero.more": "Listen to an example",
+    "hear.h2": "The same sentence, slurred four ways",
+    "hear.0": "Clear",
+    "hear.1": "Mild",
+    "hear.2": "Moderate",
+    "hear.3": "Severe",
+    "hear.said": "What was said",
+    "hear.base": "Whisper hears",
+    "hear.ours": "OwnVoice hears",
+    "tone.h2": "Why pitch matters so much in Mandarin",
+    "tone.p": "In Mandarin, pitch changes the meaning: mā is mother, mà is to scold. Many speech conditions flatten pitch, and then those words sound the same. Tap a tile to hear its tone, then flatten all four and listen again.",
+    "tone.flat": "Flatten the pitch",
+    "tone.1": "mother",
+    "tone.2": "hemp",
+    "tone.3": "horse",
+    "tone.4": "to scold",
+    "apart.h2": "Three things the simulator changes about a voice",
+    "apart.1h": "Pitch",
+    "apart.1p": "The rise and fall that tells one Mandarin word from another.",
+    "apart.2h": "Resonance",
+    "apart.2p": "How the mouth and tongue shape sound. When they move less, vowels blur together.",
+    "apart.3h": "Breath",
+    "apart.3p": "Air that slips out without making sound. The more of it, the hoarser and quieter speech gets.",
+    "apart.clear": "Clear voice",
+    "apart.slur": "Simulated slur",
+    "res.h2": "All 21 Mandarin-speaking patients got fewer errors",
+    "res.p": "Each column is one patient. The open dot is how many mistakes Whisper made per 100 characters, and the solid dot is OwnVoice. OwnVoice had never heard any of these people before.",
+    "res.kBase": "Whisper, average 75",
+    "res.kOwn": "OwnVoice, average 16",
+    "res.n1": "<b>Tones.</b> Wrong tones dropped from 10.1% of syllables to 0.6%.",
+    "res.n2": "<b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.",
+    "res.n3": "<b>Limits.</b> These recordings are short smart-home commands from research datasets, not everyday conversation. The model you can download right now is an older one, trained only on simulated speech, and it averaged 57 errors on these patients. OwnVoice is not a medical device.",
+    "use.h2": "What you can use today, and what’s still coming",
+    "st.now": "Working now",
+    "use.1h": "Live demo",
+    "use.1p": "Upload a Mandarin recording and read back what it heard. It runs on a free server that falls asleep when nobody’s using it, so the first try can take a few minutes. Your audio goes to that server, so don’t upload anything private.",
+    "use.1b": "Try the live demo",
+    "st.beta": "Working, manual install",
+    "use.2h": "Chrome extension",
+    "use.2p": "Captions whatever your microphone hears, in a Chrome side panel. It can caption a tab too, like a video call, but we haven’t fully tested that yet. The model runs on your own computer.",
+    "ext.btn": "Download the extension",
+    "ext.install": "How to install it",
+    "ext.s1": "Unzip the download. You get a folder called <code>ownvoice-extension</code>.",
+    "ext.s2": "Open <code>chrome://extensions</code> and turn on <b>Developer mode</b>.",
+    "ext.s3": "Click <b>Load unpacked</b> and choose that folder.",
+    "ext.s4": "Set up the model from the <a href=\"https://github.com/andrewshih0407/ownvoice#quickstart\" rel=\"noopener\">project’s quickstart</a>, then start it with <code>python backend/app.py</code>.",
+    "ext.s5": "Click the OwnVoice icon on the tab you want captioned, then press <b>Start captions</b>.",
+    "st.design": "Designed, not built yet",
+    "use.3h": "Phone app",
+    "use.3p": "Built for talking face to face. You speak, then flip the phone around so the other person can read your last sentence in big type.",
+    "live.h2": "Try it with your own voice",
+    "live.sub": "Allow the microphone and speak Mandarin. Pause between sentences and each one shows up below.",
+    "live.btn": "Start captions",
+    "live.note": "Your voice goes to the model, becomes text, and is then thrown away.",
+    "code.h2": "How we made practice speech",
+    "code.p": "There’s very little recorded slurred Mandarin out there, so we first trained the model on clear speech that we made sound slurred. This function flattens pitch by pulling every voiced moment toward the speaker’s average.",
+    "code.p2": "The simulator, the training scripts, the tone metric and our full results log are all public, failed experiments included.",
+    "code.gh": "Source on GitHub",
+    "code.hf": "Model on Hugging Face",
+    "code.method": "How we measured it",
+    "aw.h2": "Awards",
+    "aw.1h": "Global Finalist",
+    "aw.1p": "World Artificial Intelligence Competition for Youth (WAICY), AI Showcase track",
+    "aw.2h": "Team of Excellence",
+    "aw.2p": "Presidential Hackathon, Taiwan, International Track",
+    "foot.h2": "Want it fully private?",
+    "foot.p": "Run the model on your own computer and the audio never leaves it. No account needed. The online demo is the only exception, since it runs on a shared server.",
+    "foot.lic": "Free for noncommercial use under the PolyForm Noncommercial License",
+    "foot.med": "A research project, not a medical device",
+    "foot.field": "Every square holds one of two tones. Click anywhere to send a wave through them.",
+    "hear.fix": "Let OwnVoice listen",
+    "hud.off": "Speech: slurred. OwnVoice is off",
+    "hud.on": "Speech: captioned. OwnVoice is on",
+    "build.count": "{n} agents built this page while you scrolled.",
+    "nav.what": "What it is",
+    "nav.faq": "Questions",
+    "hero.h1t": "Captions for speech|changed by {w}",
+    "hero.words": "a stroke|Parkinson’s disease|ALS|cerebral palsy|throat surgery|a brain injury",
+    "hero.sr": "Captions for speech changed by a stroke, Parkinson’s disease, ALS and other conditions",
+    "hero.play": "Play a slurred sentence",
+    "hero.l4": "Tones",
+    "lab.what": "What it is",
+    "lab.hear": "Listen",
+    "lab.apart": "How it learns",
+    "lab.res": "Results",
+    "lab.use": "Use it",
+    "lab.code": "Code",
+    "lab.faq": "Questions",
+    "what.p": "OwnVoice listens to Mandarin that illness or surgery has made hard to follow, and turns it into text. We trained it on that kind of speech, tested it on recordings from 21 patients, and put all the code online.",
+    "hear.pick": "Pick how hard the speech is to follow",
+    "res.big1": "errors per 100 characters, Whisper",
+    "res.big2": "errors per 100 characters, OwnVoice",
+    "faq.h2": "Things people ask us",
+    "faq.q1": "Does my voice leave my computer?",
+    "faq.a1": "Not if you run the model yourself. The Chrome extension and the local model keep your audio on your computer, and there’s no account. The online demo is the only exception, because it runs on a shared server.",
+    "faq.q2": "Is OwnVoice a medical device?",
+    "faq.a2": "No. It’s a research project. Use it to help a conversation along, not to diagnose or treat anything.",
+    "faq.q3": "Does it work in English?",
+    "faq.a3": "Somewhat. Across 8 English-speaking patients, errors per 100 characters went from 50 to 36. That’s a real gain, but smaller than in Mandarin.",
+    "faq.q4": "What did the tests cover?",
+    "faq.a4": "Short smart-home commands, recorded for research, from 21 Mandarin-speaking patients. Each person was tested on a model that had never heard their voice. The model you can download right now is an older one; on these patients it averaged 57 errors per 100 characters.",
+    "faq.q5": "Does it cost anything?",
+    "faq.a5": "No. It’s free for noncommercial use under the PolyForm Noncommercial License.",
+    "apart.alt": "One sentence pulled apart into three panes of coloured glass: pitch, resonance and breath. As you scroll, the simulator flattens the pitch, blurs the resonance and adds breath.",
+    "res.alt": "Errors per 100 characters for 21 patients. Whisper averages 75, OwnVoice averages 16, and every patient improved.",
+    "use.1a": "The live demo page, with steps, a severity slider and a language choice",
+    "ext.alt": "The OwnVoice side panel showing three sample Mandarin captions",
+    "app.a1": "App design: captions of a conversation",
+    "app.a2": "App design: one sentence in very large type",
+    "app.a3": "App design: privacy settings",
+    "doc.title": "OwnVoice: captions for speech that is hard to understand",
+    "doc.desc": "OwnVoice turns hard-to-follow Mandarin speech into captions people can read. It’s free, the code is public, and we tested it on recordings from 29 patients.",
+    "nav.contact": "Contact",
+    "contact.title": "Contact OwnVoice",
+    "contact.desc": "Send the OwnVoice team a question, a correction or feedback.",
+    "contact.label": "Contact",
+    "contact.h1": "Write to us",
+    "contact.lede": "Questions, corrections, research or press, or how it worked for you. We read every message and reply by email, usually within a few days.",
+    "contact.name": "Your name",
+    "contact.email": "Email we should reply to",
+    "contact.topic": "What it’s about",
+    "contact.t.q": "A question",
+    "contact.t.res": "Research or press",
+    "contact.t.a11y": "Accessibility or how it worked for you",
+    "contact.t.other": "Something else",
+    "contact.msg": "Message",
+    "contact.hint": "Please don’t include medical details or recordings. We only use what you send here to reply to you.",
+    "contact.send": "Send message",
+    "contact.sending": "Sending…",
+    "contact.ok": "Thanks. Your message is on its way, and we’ll reply by email.",
+    "contact.bad": "Please check the highlighted fields.",
+    "contact.slow": "You’re sending messages quickly. Please wait a few minutes and try again.",
+    "contact.down": "The form isn’t working right now. You can open an issue on GitHub instead.",
+    "contact.gh": "Open an issue on GitHub",
+    "contact.count": "{n} of 4000",
+    "contact.e.name": "Add your name, up to 100 characters.",
+    "contact.e.email": "Add an email address we can reply to.",
+    "contact.e.msg": "Write at least 10 characters, up to 4000.",
+    "contact.privacy": "Sent straight to our inbox over an encrypted connection. No tracking, no account, and nothing is stored on this site.",
+    "lang.other": "中文",
+    "lang.label": "Switch to Chinese",
+    "tone.back": "Bring the pitch back",
+    "hear.play": "Play this sentence",
+    "hear.stop": "Stop",
+    "hear.err": "We couldn’t play that clip. Check your connection and try again.",
+    "hear.note0": "“To communicate constructively with the landowner.” Even with clear speech, both systems get one character wrong.",
+    "hear.note1": "A real voice, with the slurring added by computer. Both systems still miss just one character.",
+    "hear.note2": "The words stretch out and the pitch goes flat. Each system misses one character, but not the same one.",
+    "hear.note3": "Whisper loses “communicate” and writes 構同, which isn’t a word. OwnVoice keeps it, with one character still wrong.",
+    "res.read": "This person: {a} errors with Whisper, {b} with OwnVoice",
+    "live.stop": "Stop",
+    "live.listening": "Listening…",
+    "live.nothing": "(nothing heard)",
+    "live.unreachable": "Can’t reach the model. Check that it’s still running.",
+    "live.micDenied": "The microphone is blocked. Allow it in your browser’s address bar, then press Start captions again.",
+    "live.model": "Model",
+    "live.compare": "Compare with",
+    "live.none": "Nothing",
+    "lab.try": "Try it",
+"try.h2": "Everything the model does, in your browser",
+"try.checking": "Looking for the model server…",
+"try.upGpu": "Model server connected, running on a GPU",
+"try.upCpu": "Model server connected. It runs on a CPU, so each clip takes a little while.",
+"try.down": "Model server is asleep",
+"try.t1": "Dysarthria simulator",
+"try.t2": "Transcribe a file",
+"try.t3": "Live captions",
+"try.simP": "Take a clear recording and hear how it changes as dysarthria gets more severe. This is the same simulator we used to make training data.",
+"try.src": "Recording",
+"try.srcZh": "Mandarin sample",
+"try.srcEn": "English sample",
+"try.own": "Your own file",
+"try.sev": "Severity",
+"try.before": "Before",
+"try.after": "After the simulator",
+"try.toFile": "Transcribe this clip",
+"try.simClip": "Simulated clip",
+"try.play": "Play",
+"try.pause": "Pause",
+"try.fileP": "Give it a recording and see what our model hears next to stock Whisper. Add what was actually said and it scores both.",
+"try.pick": "Choose an audio file",
+"try.zh": "Mandarin",
+"try.en": "English",
+"try.ref": "What was said (optional)",
+"try.go": "Transcribe",
+"try.ours": "OwnVoice",
+"try.stock": "Stock Whisper",
+"try.score": "{n}% of characters right",
+"try.took": "Done in {s} s.",
+"try.working": "Working on it…",
+"try.pickFirst": "Choose a recording first.",
+"try.needServer": "This needs the model server, which is asleep right now.",
+"try.big": "That file is over 25 MB. Try a shorter clip.",
+"try.tooLong": "The server couldn’t use that clip. Keep it under 30 seconds.",
+"try.badAudio": "Your browser couldn’t read that file as audio.",
+"try.fail": "Something went wrong on the server. Try again in a moment.",
+"try.off": "The model server is asleep right now, so uploads and live captions are off. The simulator still plays our pre-made clips. You can also use the hosted demo:",
+"live.adapter": "Personal adapter:",
+    "model.tuned": "OwnVoice (trained on real patient speech)",
+    "model.base": "Stock Whisper small (not fine-tuned)",
+    "model.sim_zh": "OwnVoice v1 (simulated speech only)",
+    "model.sim_en": "OwnVoice English v1",
+    "model.turbo": "Stock Whisper large-v3-turbo (not fine-tuned)",
+    "model.fast": "Stock Whisper base (fast, not fine-tuned)",
+  },
+
+  zh: {
+    "skip": "跳到主要內容",
+    "nav.tone": "為什麼聲調重要",
+    "nav.results": "測試結果",
+    "nav.use": "開始使用",
+    "nav.code": "程式碼",
+    "nav.demo": "線上示範",
+    "hero.lede": "中風、帕金森氏症這類疾病，會讓人說話變得含糊，身邊的人聽不懂，手機也聽不懂。OwnVoice 是我們用這種語音訓練出來的語音辨識，能把對方真正說的話寫下來。",
+    "hero.cta": "試用線上示範",
+    "hero.more": "聽一個例子",
+    "hear.h2": "同一句話，四種含糊程度",
+    "hear.0": "清楚",
+    "hear.1": "輕度",
+    "hear.2": "中度",
+    "hear.3": "重度",
+    "hear.said": "原本說的",
+    "hear.base": "Whisper 聽到",
+    "hear.ours": "OwnVoice 聽到",
+    "tone.h2": "為什麼音高對中文很重要",
+    "tone.p": "中文靠音高分辨意思：「媽」和「罵」只差在聲調。很多影響說話的疾病會讓音高變平，這兩個字就聽不出差別了。點一塊聽聽它的聲調，再把四個都壓平聽一次。",
+    "tone.flat": "把音高壓平",
+    "tone.1": "媽媽",
+    "tone.2": "麻布",
+    "tone.3": "馬匹",
+    "tone.4": "責罵",
+    "apart.h2": "模擬器會改動聲音的三個地方",
+    "apart.1h": "音高",
+    "apart.1p": "高低起伏，用來分辨一個字和另一個字。",
+    "apart.2h": "共鳴",
+    "apart.2p": "嘴巴和舌頭怎麼塑造聲音。動得愈少，母音就愈糊在一起。",
+    "apart.3h": "氣息",
+    "apart.3p": "沒發出聲音就漏掉的氣。漏得愈多，聲音愈沙啞、愈小聲。",
+    "apart.clear": "清楚的聲音",
+    "apart.slur": "模擬的含糊",
+    "res.h2": "21 位說中文的病人，錯誤全都變少了",
+    "res.p": "每一欄是一位病人。空心圓是 Whisper 每 100 個字錯了幾個，實心圓是 OwnVoice。這些人的聲音，OwnVoice 之前一次都沒聽過。",
+    "res.kBase": "Whisper，平均 75",
+    "res.kOwn": "OwnVoice，平均 16",
+    "res.n1": "<b>聲調。</b>聲調聽錯的音節，從 10.1% 降到 0.6%。",
+    "res.n2": "<b>英文。</b>英文也有幫助，只是比較少：8 位說英文的病人，每 100 個字元的錯誤從 50 個降到 36 個。",
+    "res.n3": "<b>限制。</b>這些錄音是研究資料庫裡簡短的智慧家電指令，不是日常對話。現在能下載的是比較舊的模型，只用模擬語音訓練，在這些病人身上平均錯 57 個。OwnVoice 不是醫療器材。",
+    "use.h2": "現在能用的，和還在做的",
+    "st.now": "可以使用",
+    "use.1h": "線上示範",
+    "use.1p": "上傳一段中文錄音，看看它聽到了什麼。它跑在免費伺服器上，沒人用時會睡著，所以第一次可能要等幾分鐘。錄音會傳到那台伺服器，請不要上傳私人內容。",
+    "use.1b": "試用線上示範",
+    "st.beta": "可以使用，需手動安裝",
+    "use.2h": "Chrome 擴充功能",
+    "use.2p": "在 Chrome 側邊欄顯示麥克風聽到的字幕。也可以替分頁加字幕，例如視訊通話，不過這部分我們還沒完整測過。模型在你自己的電腦上執行。",
+    "ext.btn": "下載擴充功能",
+    "ext.install": "安裝方式",
+    "ext.s1": "解壓縮下載的檔案，會得到 <code>ownvoice-extension</code> 資料夾。",
+    "ext.s2": "開啟 <code>chrome://extensions</code>，打開<b>開發人員模式</b>。",
+    "ext.s3": "點<b>載入未封裝項目</b>，選擇那個資料夾。",
+    "ext.s4": "依照<a href=\"https://github.com/andrewshih0407/ownvoice#quickstart\" rel=\"noopener\">專案的快速入門</a>安裝模型，再用 <code>python backend/app.py</code> 啟動。",
+    "ext.s5": "在想加字幕的分頁上點 OwnVoice 圖示，再按開始字幕。",
+    "st.design": "已完成設計，尚未開發",
+    "use.3h": "手機 App",
+    "use.3p": "為面對面聊天設計。你說完後，把手機轉給對方，他就能用大字讀到你剛說的那句話。",
+    "live.h2": "用你自己的聲音試試",
+    "live.sub": "允許使用麥克風，然後說中文。每句話之間停一下，字幕就會一句句出現在下面。",
+    "live.btn": "開始字幕",
+    "live.note": "你的聲音會送到模型轉成文字，之後就刪掉。",
+    "code.h2": "我們怎麼做出練習用的語音",
+    "code.p": "含糊中文的錄音非常少，所以我們先把清楚的語音改成含糊的樣子，用它來訓練模型。這個函式會把每個有聲的片段拉向說話者的平均音高，讓音高變平。",
+    "code.p2": "模擬器、訓練程式、聲調指標和完整的結果紀錄都公開了，連失敗的實驗也在裡面。",
+    "code.gh": "GitHub 上的原始碼",
+    "code.hf": "Hugging Face 上的模型",
+    "code.method": "我們如何測量",
+    "aw.h2": "獲獎紀錄",
+    "aw.1h": "全球決賽入圍",
+    "aw.1p": "世界青少年人工智慧競賽（WAICY），AI Showcase 組",
+    "aw.2h": "卓越團隊",
+    "aw.2p": "臺灣總統盃黑客松，國際組",
+    "foot.h2": "想要完全私密？",
+    "foot.p": "在自己的電腦上跑模型，錄音就不會離開那台電腦，也不用註冊帳號。唯一的例外是線上示範，因為它用的是共用伺服器。",
+    "foot.lic": "依 PolyForm Noncommercial 授權，非商業用途免費",
+    "foot.med": "這是研究專案，不是醫療器材",
+    "foot.field": "每一格是兩種聲調的其中一種。隨便點一下，讓波紋穿過它們。",
+    "hear.fix": "讓 OwnVoice 來聽",
+    "hud.off": "語音：含糊。OwnVoice 未開啟",
+    "hud.on": "語音：已轉成字幕。OwnVoice 已開啟",
+    "build.count": "這一頁是 {n} 個代理在你捲動時一起搭出來的。",
+    "nav.what": "這是什麼",
+    "nav.faq": "常見問題",
+    "hero.h1t": "為受{w}影響的|說話產生字幕",
+    "hero.words": "中風|帕金森氏症|漸凍症|腦性麻痺|喉部手術|腦傷",
+    "hero.sr": "為受中風、帕金森氏症、漸凍症等疾病影響的說話產生字幕",
+    "hero.play": "播放一句含糊的句子",
+    "hero.l4": "聲調",
+    "lab.what": "這是什麼",
+    "lab.hear": "聽聽看",
+    "lab.apart": "怎麼學會的",
+    "lab.res": "測試結果",
+    "lab.use": "開始使用",
+    "lab.code": "程式碼",
+    "lab.faq": "常見問題",
+    "what.p": "OwnVoice 專門聽因為疾病或手術而變得難懂的中文，再把它變成文字。我們用這類語音訓練它，在 21 位病人的錄音上測試過，程式碼也全部放在網路上。",
+    "hear.pick": "選擇語音難懂的程度",
+    "res.big1": "Whisper 每 100 字的錯誤",
+    "res.big2": "OwnVoice 每 100 字的錯誤",
+    "faq.h2": "大家常問我們的問題",
+    "faq.q1": "我的聲音會離開我的電腦嗎？",
+    "faq.a1": "自己跑模型就不會。Chrome 擴充功能和本機模型都把錄音留在你的電腦上，也不需要帳號。唯一的例外是線上示範，因為它用的是共用伺服器。",
+    "faq.q2": "OwnVoice 是醫療器材嗎？",
+    "faq.a2": "不是。這是研究專案，可以用來幫忙對話，但不能拿來診斷或治療。",
+    "faq.q3": "英文也能用嗎？",
+    "faq.a3": "可以，但效果比較小。8 位說英文的病人，每 100 個字元的錯誤從 50 個降到 36 個，進步不如中文明顯。",
+    "faq.q4": "測試涵蓋了什麼？",
+    "faq.a4": "研究用的錄音，內容是 21 位說中文的病人所說的簡短智慧家電指令。每個人都由從沒聽過他聲音的模型來測試。現在能下載的是比較舊的模型，在這些病人身上平均每 100 字錯 57 個。",
+    "faq.q5": "要付費嗎？",
+    "faq.a5": "不用。依 PolyForm Noncommercial 授權，非商業用途免費。",
+    "apart.alt": "同一句話被拆成三片彩色玻璃：音高、共鳴和氣息。往下捲動時，模擬器會壓平音高、讓共鳴變糊，並加入氣息。",
+    "res.alt": "21 位病人每 100 字的錯誤數。Whisper 平均 75，OwnVoice 平均 16，每一位都有改善。",
+    "use.1a": "線上示範頁面，有步驟說明、嚴重程度滑桿和語言選項",
+    "ext.alt": "OwnVoice 側邊面板，顯示三句範例中文字幕",
+    "app.a1": "App 設計：對話字幕",
+    "app.a2": "App 設計：用大字顯示一句話",
+    "app.a3": "App 設計：隱私設定",
+    "doc.title": "OwnVoice：把難以聽懂的話變成字幕",
+    "doc.desc": "OwnVoice 把難懂的中文語音變成看得懂的字幕。免費、程式碼公開，我們用 29 位病人的錄音測試過。",
+    "nav.contact": "聯絡我們",
+    "contact.title": "聯絡 OwnVoice",
+    "contact.desc": "寫信給 OwnVoice 團隊：問題、指正或回饋都可以。",
+    "contact.label": "聯絡",
+    "contact.h1": "寫信給我們",
+    "contact.lede": "問題、指正、研究或媒體合作，或是你用起來的感覺都歡迎。每封信我們都會讀，並用電子郵件回覆，通常在幾天之內。",
+    "contact.name": "你的名字",
+    "contact.email": "回信用的電子郵件",
+    "contact.topic": "關於什麼",
+    "contact.t.q": "一個問題",
+    "contact.t.res": "研究或媒體",
+    "contact.t.a11y": "無障礙，或你用起來的感覺",
+    "contact.t.other": "其他",
+    "contact.msg": "訊息",
+    "contact.hint": "請不要寫入病歷資料或附上錄音。你在這裡寫的內容，我們只拿來回覆你。",
+    "contact.send": "送出",
+    "contact.sending": "傳送中…",
+    "contact.ok": "謝謝。訊息已經送出，我們會用電子郵件回覆你。",
+    "contact.bad": "請檢查標示的欄位。",
+    "contact.slow": "你送出得有點快。請過幾分鐘再試一次。",
+    "contact.down": "表單現在無法使用。你可以改到 GitHub 開一個 issue。",
+    "contact.gh": "到 GitHub 開 issue",
+    "contact.count": "{n} / 4000",
+    "contact.e.name": "請填名字，最多 100 個字。",
+    "contact.e.email": "請填一個我們能回信的電子郵件。",
+    "contact.e.msg": "請寫至少 10 個字，最多 4000 個字。",
+    "contact.privacy": "透過加密連線直接寄到我們的信箱。不追蹤、不用帳號，這個網站也不會保存任何內容。",
+    "lang.other": "English",
+    "lang.label": "切換為英文",
+    "tone.back": "恢復音高",
+    "hear.play": "播放這句話",
+    "hear.stop": "停止",
+    "hear.err": "無法播放這段錄音。請檢查網路後再試一次。",
+    "hear.note0": "就算說得很清楚，兩個系統也都錯了一個字。",
+    "hear.note1": "這是真人的聲音，含糊的部分是電腦加上去的。兩個系統還是只錯一個字。",
+    "hear.note2": "字音拖長、音高變平。兩個系統各錯一個字，只是錯的不一樣。",
+    "hear.note3": "Whisper 把「溝通」聽成「構同」，根本不是一個詞。OwnVoice 保住了它，不過還是錯了一個字。",
+    "res.read": "這位病人：Whisper 有 {a} 個錯誤，OwnVoice 有 {b} 個",
+    "live.stop": "停止",
+    "live.listening": "聆聽中…",
+    "live.nothing": "（沒有聽到內容）",
+    "live.unreachable": "無法連上模型。請確認它仍在執行。",
+    "live.micDenied": "麥克風被封鎖了。請在瀏覽器網址列允許使用，再按一次開始字幕。",
+    "live.model": "模型",
+    "live.compare": "比較對象",
+    "live.none": "不比較",
+    "lab.try": "試試看",
+"try.h2": "模型能做的事，都能在瀏覽器裡試",
+"try.checking": "正在尋找模型伺服器…",
+"try.upGpu": "已連上模型伺服器，使用 GPU 執行",
+"try.upCpu": "已連上模型伺服器。它用 CPU 執行，每段錄音要等一下。",
+"try.down": "模型伺服器目前休眠中",
+"try.t1": "構音障礙模擬器",
+"try.t2": "轉寫錄音檔",
+"try.t3": "即時字幕",
+"try.simP": "拿一段清楚的錄音，聽聽構音障礙越嚴重時聲音會怎麼變。這就是我們用來產生訓練資料的模擬器。",
+"try.src": "錄音",
+"try.srcZh": "中文範例",
+"try.srcEn": "英文範例",
+"try.own": "你自己的檔案",
+"try.sev": "嚴重程度",
+"try.before": "模擬前",
+"try.after": "模擬後",
+"try.toFile": "轉寫這段錄音",
+"try.simClip": "模擬的錄音",
+"try.play": "播放",
+"try.pause": "暫停",
+"try.fileP": "給它一段錄音，看看我們的模型和原版 Whisper 各聽到什麼。填上實際說的話，就會替兩者評分。",
+"try.pick": "選擇音訊檔",
+"try.zh": "中文",
+"try.en": "英文",
+"try.ref": "實際說的話（可不填）",
+"try.go": "轉寫",
+"try.ours": "OwnVoice",
+"try.stock": "原版 Whisper",
+"try.score": "{n}% 的字正確",
+"try.took": "花了 {s} 秒。",
+"try.working": "處理中…",
+"try.pickFirst": "請先選一段錄音。",
+"try.needServer": "這需要模型伺服器，但它現在休眠中。",
+"try.big": "檔案超過 25 MB，請用短一點的錄音。",
+"try.tooLong": "伺服器無法處理這段錄音。請控制在 30 秒內。",
+"try.badAudio": "你的瀏覽器無法把這個檔案當成音訊讀取。",
+"try.fail": "伺服器出了點問題，請稍後再試。",
+"try.off": "模型伺服器目前休眠中，所以上傳和即時字幕暫時無法使用。模擬器仍可播放我們預先做好的範例。你也可以使用線上展示：",
+"live.adapter": "個人化轉接器：",
+    "model.tuned": "OwnVoice（以真實患者語音訓練）",
+    "model.base": "原版 Whisper small（未微調）",
+    "model.sim_zh": "OwnVoice 第一版（只用模擬語音訓練）",
+    "model.sim_en": "OwnVoice 英文第一版",
+    "model.turbo": "原版 Whisper large-v3-turbo（未微調）",
+    "model.fast": "原版 Whisper base（快速，未微調）",
+  },
+};
+
+function pick() {
+  const q = new URLSearchParams(location.search).get("lang");
+  if (LANGS.includes(q)) return q;
+  try {
+    const v = localStorage.getItem(LKEY);
+    if (LANGS.includes(v)) return v;
+  } catch (e) {}
+  return (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+
+let lang = pick();
+
+/* live.js builds caption lines at runtime and reads its strings through this. */
+window.T = (key) => (STR[lang] && STR[lang][key]) || STR.en[key] || key;
+
+function apply() {
+  const tbl = STR[lang];
+  document.documentElement.lang = lang === "zh" ? "zh-TW" : "en";
+  const page = document.documentElement.dataset.page || "doc";
+  document.title = tbl[page + ".title"] || tbl["doc.title"];
+  const meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.setAttribute("content", tbl[page + ".desc"] || tbl["doc.desc"]);
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const v = tbl[el.dataset.i18n];
+    if (v === undefined) return;
+    if (el.hasAttribute("data-i18n-html")) el.innerHTML = v;
+    else el.textContent = v;
+  });
+
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", tbl[el.dataset.i18nAria]));
+  document.querySelectorAll("[data-i18n-alt]").forEach((el) => el.setAttribute("alt", tbl[el.dataset.i18nAlt]));
+
+  const btn = document.getElementById("langBtn");
+  if (btn) {
+    btn.textContent = tbl["lang.other"];
+    btn.setAttribute("aria-label", tbl["lang.label"]);
+  }
+}
+
+/* live.js swaps the record button's key between live.btn and live.stop, then
+   asks for a re-render rather than writing the label itself. */
+window.applyI18n = apply;
+
+function setLang(next) {
+  lang = next;
+  try { localStorage.setItem(LKEY, next); } catch (e) {}
+  apply();
+  window.dispatchEvent(new Event("ownvoice:lang"));
+}
+
+apply();
+document.getElementById("langBtn")
+  .addEventListener("click", () => setLang(lang === "en" ? "zh" : "en"));
+</script>
+<script>
+/**
+ * Live captioning for the product site.
+ *
+ * The site is static and has no backend of its own, so the model address is
+ * supplied at runtime:
+ *
+ *   ?api=https://something.ngrok-free.app   sets it and remembers it
+ *   ?api=                                    clears it
+ *
+ * The chosen address is kept in localStorage so a visitor does not have to
+ * paste it again. With nothing set, a local preview talks to the API on its
+ * default port, and the public site uses PUBLIC_API once a hosted server exists.
+ * try.js checks the server and only then calls OV.enableLive().
+ *
+ * Capture is raw Web Audio and the WAV is built here, because the server
+ * decodes with soundfile, which cannot read MediaRecorder's webm/opus. Audio is
+ * cut at pauses and each phrase is sent whole, so the delay is one phrase plus
+ * one inference rather than a lag that grows the longer someone talks.
+ *
+ * The model picker lists only what the server's GET /models reports. With a
+ * second model chosen, each phrase goes to both in one request and the two
+ * transcripts are shown together.
+ */
+
+const TARGET_SR = 16000;
+const SILENCE_RMS = 0.012;
+const SILENCE_MS = 420;
+const MIN_SEGMENT_S = 0.8;
+const MAX_SEGMENT_S = 4;
+const KEY = "ownvoice.api";
+const PUBLIC_API = "";           // hosted model server, once there is one
+const LOCAL_API = "http://127.0.0.1:7860";
+
+/* ngrok's free tier answers browser-looking requests with an HTML warning page
+   instead of the API. This header opts out of it. Harmless on any other host. */
+const HDRS = { "ngrok-skip-browser-warning": "true" };
+
+/* ------------------------------------------------------------ api address */
+
+function resolveApi() {
+  const q = new URLSearchParams(location.search);
+  if (q.has("api")) {
+    const v = (q.get("api") || "").trim().replace(/\/+$/, "");
+    try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {}
+    return v || null;
+  }
+  try { const v = localStorage.getItem(KEY); if (v) return v; } catch (e) {}
+  return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? LOCAL_API : (PUBLIC_API || null);
+}
+
+const API = resolveApi();
+
+/* ------------------------------------------------------------------ audio */
+
+function downsample(input, inRate) {
+  if (inRate === TARGET_SR) return input;
+  const ratio = inRate / TARGET_SR;
+  const out = new Float32Array(Math.floor(input.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const pos = i * ratio, lo = Math.floor(pos);
+    const hi = Math.min(lo + 1, input.length - 1);
+    out[i] = input[lo] + (input[hi] - input[lo]) * (pos - lo);
+  }
+  return out;
+}
+
+function encodeWav(pcm, rate) {
+  const b = new ArrayBuffer(44 + pcm.length * 2);
+  const v = new DataView(b);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true);
+  str(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) {
+    const s = Math.max(-1, Math.min(1, pcm[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([v], { type: "audio/wav" });
+}
+
+/* ----------------------------------------------------------------- models */
+
+let MODELS = [];   // from GET /models, Mandarin-capable only; empty on an older server
+
+function modelName(m) {
+  if (m.id.startsWith("lora:")) return T("live.adapter") + " " + m.id.slice(5);
+  const k = "model." + m.id;
+  return T(k) === k ? m.label : T(k);
+}
+
+function fillPickers() {
+  const main = $("liveModel"), cmp = $("liveCompare");
+  const keep = [main.value, cmp.value];
+  main.replaceChildren(...MODELS.map((m) => new Option(modelName(m), m.id)));
+  cmp.replaceChildren(new Option(T("live.none"), ""),
+    ...MODELS.map((m) => new Option(modelName(m), m.id)));
+  main.value = MODELS.some((m) => m.id === keep[0]) ? keep[0] : (MODELS.find((m) => m.default) || MODELS[0]).id;
+  cmp.value = MODELS.some((m) => m.id === keep[1]) ? keep[1] : "";
+}
+
+async function loadModels() {
+  try {
+    const r = await fetch(API + "/models", { cache: "no-store", headers: HDRS });
+    if (!r.ok) return;
+    MODELS = (await r.json()).models.filter((m) => m.languages.includes("zh"));
+  } catch (e) { return; }
+  if (!MODELS.length) return;
+  fillPickers();
+  $("liveModels").hidden = false;
+  window.addEventListener("ownvoice:lang", fillPickers);
+}
+
+function chosenModels() {
+  if (!MODELS.length) return [];
+  const a = $("liveModel").value, b = $("liveCompare").value;
+  return b && b !== a ? [a, b] : [a];
+}
+
+/* ------------------------------------------------------------------- live */
+
+let ctx = null, stream = null, node = null;
+let buf = [], silentMs = 0, voiced = false, recording = false;
+let queue = Promise.resolve();
+
+const $ = (id) => document.getElementById(id);
+
+function addLine(text, pending) {
+  const out = $("liveOut");
+  const p = document.createElement("p");
+  p.className = "live__line" + (pending ? " is-pending" : "");
+  p.textContent = text;
+  out.appendChild(p);
+  out.scrollTop = out.scrollHeight;
+  return p;
+}
+
+function showResults(el, results) {
+  el.className = "live__line";
+  if (results.length < 2) {
+    el.textContent = results[0].transcript || T("live.nothing");
+    return;
+  }
+  el.replaceChildren(...results.map((r) => {
+    const m = MODELS.find((x) => x.id === r.model) || { id: r.model, label: r.label };
+    const row = document.createElement("span");
+    row.style.display = "block";
+    const tag = document.createElement("small");
+    tag.style.opacity = "0.6";
+    tag.textContent = modelName(m) + "  ";
+    row.append(tag, r.transcript || T("live.nothing"));
+    return row;
+  }));
+}
+
+function send(pcm, rate) {
+  const el = addLine(T("live.listening"), true);
+  const wav = encodeWav(downsample(pcm, rate), TARGET_SR);
+  const ids = chosenModels();
+  const fd = new FormData();
+  fd.append("file", wav, "chunk.wav");
+  // An older server has no /models: fall back to the one-model live endpoint.
+  if (ids.length) { fd.append("models", ids.join(",")); fd.append("baseline", "false"); }
+  else fd.append("mode", "tuned");
+
+  queue = queue
+    .then(() => fetch(API + (ids.length ? "/transcribe" : "/transcribe_chunk"),
+      { method: "POST", body: fd, headers: HDRS }))
+    .then(async (r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      showResults(el, j.results || [{ model: "tuned", transcript: j.transcript }]);
+    })
+    .catch(() => {
+      el.className = "live__line is-err";
+      el.textContent = T("live.unreachable");
+    });
+}
+
+function flush(rate) {
+  const chunks = buf; buf = []; voiced = false; silentMs = 0;
+  const total = chunks.reduce((n, c) => n + c.length, 0);
+  if (total / rate < MIN_SEGMENT_S) return;
+  const merged = new Float32Array(total);
+  let off = 0;
+  for (const c of chunks) { merged.set(c, off); off += c.length; }
+  send(merged, rate);
+}
+
+async function start() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    });
+  } catch (e) {
+    $("liveErr").textContent = T("live.micDenied");
+    $("liveErr").style.display = "block";
+    return;
+  }
+  $("liveErr").style.display = "none";
+  ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  node = ctx.createScriptProcessor(4096, 1, 1);
+  const frameMs = (4096 / ctx.sampleRate) * 1000;
+
+  node.onaudioprocess = (e) => {
+    const copy = new Float32Array(e.inputBuffer.getChannelData(0));
+    let sum = 0;
+    for (let i = 0; i < copy.length; i++) sum += copy[i] * copy[i];
+    const rms = Math.sqrt(sum / copy.length);
+    $("liveLevel").style.width = Math.min(100, rms * 1200) + "%";
+
+    buf.push(copy);
+    const held = buf.reduce((n, c) => n + c.length, 0) / ctx.sampleRate;
+    if (rms > SILENCE_RMS) { voiced = true; silentMs = 0; }
+    else if (voiced) silentMs += frameMs;
+    if ((voiced && silentMs >= SILENCE_MS && held >= MIN_SEGMENT_S) || held >= MAX_SEGMENT_S) {
+      flush(ctx.sampleRate);
+    }
+  };
+
+  src.connect(node);
+  const sink = ctx.createGain();
+  sink.gain.value = 0;           // never echo the microphone back to the room
+  node.connect(sink);
+  sink.connect(ctx.destination);
+
+  recording = true;
+  $("liveBtn").dataset.i18n = "live.stop";
+  applyI18n();
+  $("liveBtn").classList.add("is-rec");
+}
+
+function stop() {
+  if (buf.length && ctx) flush(ctx.sampleRate);
+  if (node) { node.disconnect(); node = null; }
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+  recording = false;
+  $("liveLevel").style.width = "0%";
+  $("liveBtn").dataset.i18n = "live.btn";
+  applyI18n();
+  $("liveBtn").classList.remove("is-rec");
+}
+
+/* Called by try.js once /health has answered, so the button is never dead. */
+async function enableLive() {
+  await loadModels();
+  $("liveBtn").addEventListener("click", () => (recording ? stop() : start()));
+  window.addEventListener("beforeunload", () => { if (recording) stop(); });
+}
+
+window.OV = { API, HDRS, encodeWav, downsample, enableLive };
+</script>
+<script>
+/**
+ * The "Try it" section: dysarthria simulator, file transcription, live captions.
+ *
+ * The simulator's sample clips are pre-rendered, so that part works with no
+ * server at all. Everything else talks to the model API that live.js resolves
+ * (window.OV.API). Uploads are decoded in the browser and re-encoded as 16 kHz
+ * mono WAV first, because the server reads audio with soundfile, which cannot
+ * open the mp3/m4a/webm files people actually have.
+ */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const OV = window.OV || {};
+  const ZH_SENTENCE = "與地主做良性的溝通";   // what the Mandarin sample says
+  const MAX_BYTES = 25 * 1024 * 1024;           // server's own upload cap
+  const HEALTH_TIMEOUT_MS = 5000;
+
+  let serverUp = false;
+  let simSource = "zh";        // "zh" | "en" | "own"
+  let ownFile = null;          // File picked in the simulator
+  let simResult = null;        // last simulated clip: { url | blob, lang, ref }
+  let fileBlob = null;         // what the transcribe tab will send
+  const urls = new Map();      // element -> object URL, revoked on replace
+
+  const setSrc = (el, src) => {
+    if (urls.has(el)) URL.revokeObjectURL(urls.get(el));
+    if (src instanceof Blob) { const u = URL.createObjectURL(src); urls.set(el, u); el.src = u; }
+    else { urls.delete(el); if (src) el.src = src; else el.removeAttribute("src"); }
+    loadWave(el);
+  };
+
+  /* ------------------------------------------------------ waveform player */
+
+  const BARS = 96;
+  const fmt = (t) => (isFinite(t) ? Math.floor(t / 60) + ":" + String(Math.round(t % 60)).padStart(2, "0") : "0:00");
+
+  function drawWave(w) {
+    const c = w.canvas, dpr = devicePixelRatio || 1;
+    const W = c.clientWidth, H = c.clientHeight;
+    if (!W) return;
+    c.width = W * dpr; c.height = H * dpr;
+    const g = c.getContext("2d");
+    g.scale(dpr, dpr);
+    const col = getComputedStyle(w.box).color;
+    const step = W / BARS, bw = Math.max(1.5, step * 0.55);
+    const played = w.audio.duration ? w.audio.currentTime / w.audio.duration : 0;
+    for (let i = 0; i < BARS; i++) {
+      const h = Math.max(2, (w.peaks ? w.peaks[i] : 0.06) * (H - 4));
+      g.globalAlpha = (i + 0.5) / BARS <= played ? 1 : 0.32;
+      g.fillStyle = col;
+      g.beginPath();
+      g.roundRect(i * step + (step - bw) / 2, (H - h) / 2, bw, h, bw / 2);
+      g.fill();
+    }
+  }
+
+  async function loadWave(audio) {
+    const w = audio._wave;
+    if (!w) return;
+    w.peaks = null; w.time.textContent = "0:00"; drawWave(w);
+    const src = audio.currentSrc || audio.src;
+    if (!src) return;
+    const token = (w.token = {});
+    try {
+      const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+      const buf = await ctx.decodeAudioData(await (await fetch(src)).arrayBuffer());
+      if (w.token !== token) return;          // a newer clip replaced this one
+      const d = buf.getChannelData(0), per = Math.floor(d.length / BARS) || 1;
+      const peaks = [];
+      for (let i = 0; i < BARS; i++) {
+        let m = 0;
+        for (let j = i * per; j < (i + 1) * per && j < d.length; j++) m = Math.max(m, Math.abs(d[j]));
+        peaks.push(m);
+      }
+      const top = Math.max(...peaks) || 1;
+      w.peaks = peaks.map((p) => Math.pow(p / top, 0.7));
+      w.time.textContent = fmt(buf.duration);
+      drawWave(w);
+    } catch (e) { /* undecodable: the flat placeholder stays */ }
+  }
+
+  function wavePlayer(box) {
+    const audio = box.querySelector("audio");
+    const w = { box, audio, canvas: box.querySelector("canvas"), btn: box.querySelector("button"), time: box.querySelector(".wave-t") };
+    audio._wave = w;
+    let raf = 0;
+    const tick = () => { drawWave(w); w.time.textContent = fmt(audio.currentTime); raf = audio.paused ? 0 : requestAnimationFrame(tick); };
+    const state = () => {
+      box.classList.toggle("is-playing", !audio.paused);
+      w.btn.dataset.i18nAria = audio.paused ? "try.play" : "try.pause";
+      w.btn.setAttribute("aria-label", T(w.btn.dataset.i18nAria));
+    };
+    w.btn.addEventListener("click", () => {
+      if (!audio.getAttribute("src")) return;
+      document.querySelectorAll("#try audio").forEach((a) => { if (a !== audio) a.pause(); });
+      audio.paused ? audio.play().catch(() => {}) : audio.pause();
+    });
+    audio.addEventListener("play", () => { state(); if (!raf) raf = requestAnimationFrame(tick); });
+    audio.addEventListener("pause", state);
+    audio.addEventListener("ended", () => { state(); drawWave(w); w.time.textContent = fmt(audio.duration); });
+    w.canvas.addEventListener("click", (e) => {
+      if (!audio.duration) return;
+      const r = w.canvas.getBoundingClientRect();
+      audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
+      drawWave(w);
+    });
+    new ResizeObserver(() => drawWave(w)).observe(w.canvas);
+  }
+  document.querySelectorAll("#try .wave").forEach(wavePlayer);
+
+  /* ------------------------------------------- what the model got wrong */
+
+  const PUNCT = /[\s.,!?;:'"\u3000-\u303f\uff00-\uffef\u2018-\u201d]/;
+
+  /* Mark each unit of `hyp` that an edit-distance alignment against `ref`
+     does not match. Mandarin compares characters, English compares words. */
+  function marks(ref, hyp, lang) {
+    const unit = (t) => (lang === "en"
+      ? t.toLowerCase().split(/\s+/).map((x) => x.replace(/[^a-z0-9']/g, "")).filter(Boolean)
+      : [...t].filter((ch) => !PUNCT.test(ch)));
+    const r = unit(ref), h = unit(hyp);
+    const D = Array.from({ length: r.length + 1 }, (_, i) => [i, ...Array(h.length).fill(0)]);
+    for (let j = 1; j <= h.length; j++) D[0][j] = j;
+    for (let i = 1; i <= r.length; i++) for (let j = 1; j <= h.length; j++)
+      D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (r[i - 1] === h[j - 1] ? 0 : 1));
+    const ok = Array(h.length).fill(false);
+    for (let i = r.length, j = h.length; j > 0;) {
+      if (i > 0 && D[i][j] === D[i - 1][j - 1] + (r[i - 1] === h[j - 1] ? 0 : 1)) { ok[j - 1] = r[i - 1] === h[j - 1]; i--; j--; }
+      else if (i > 0 && D[i][j] === D[i - 1][j] + 1) i--;
+      else j--;
+    }
+    return { units: h, ok };
+  }
+
+  function showText(el, text, ref, lang) {
+    if (!ref || !text) { el.textContent = text || T("live.nothing"); return; }
+    const { units, ok } = marks(ref, text, lang);
+    el.replaceChildren(...units.map((u, i) => {
+      const s = document.createElement(ok[i] ? "span" : "mark");
+      s.textContent = u + (lang === "en" ? " " : "");
+      return s;
+    }));
+  }
+  const say = (el, key, vars) => {
+    let s = key ? T(key) : "";
+    for (const k in vars || {}) s = s.replace("{" + k + "}", vars[k]);
+    el.textContent = s;
+  };
+
+  /* --------------------------------------------------------------- tabs */
+
+  const tabs = [...document.querySelectorAll('#try [role="tab"]')];
+  function selectTab(tab) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+    }
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => selectTab(t));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      const n = tabs[(i + d + tabs.length) % tabs.length];
+      selectTab(n); n.focus();
+    });
+  });
+
+  /* Single-choice button rows. */
+  function segment(id, onChange) {
+    const btns = [...$(id).querySelectorAll('[role="radio"]')];
+    const mark = (b) => btns.forEach((x) => x.setAttribute("aria-checked", x === b));
+    btns.forEach((b) => b.addEventListener("click", () => { mark(b); if (onChange) onChange(b.dataset.v); }));
+    return {
+      get: () => { const b = btns.find((x) => x.getAttribute("aria-checked") === "true"); return b && b.dataset.v; },
+      clear: () => mark(null),
+      set: (v) => { const b = btns.find((x) => x.dataset.v === v); if (b) mark(b); },
+    };
+  }
+
+  /* -------------------------------------------------------------- audio */
+
+  async function toWav(file) {
+    const ctx = new AudioContext();
+    try {
+      const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+      return OV.encodeWav(OV.downsample(buf.getChannelData(0), buf.sampleRate), 16000);
+    } finally { ctx.close().catch(() => {}); }
+  }
+
+  async function post(path, fields) {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) {
+      if (v instanceof Blob) fd.append(k, v, "clip.wav"); else fd.append(k, v);
+    }
+    const r = await fetch(OV.API + path, { method: "POST", body: fd, headers: OV.HDRS });
+    if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+    return r;
+  }
+  function errKey(e) {
+    if (e.name === "EncodingError") return "try.badAudio";
+    if (e.status === 413 || e.status === 400 || e.status === 422) return "try.tooLong";
+    return e.status ? "try.fail" : "try.down";
+  }
+
+  /* ---------------------------------------------------------- simulator */
+
+  const simMsg = $("simMsg");
+  const sev = segment("simSev", () => simulate());
+  const src = segment("simSrc", (v) => { simSource = v; ownFile = null; $("simFile").value = ""; simulate(); });
+
+  $("simFile").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > MAX_BYTES) { say(simMsg, "try.big"); return; }
+    ownFile = f; simSource = "own"; src.clear();
+    simulate();
+  });
+
+  async function simulate() {
+    const level = sev.get();
+    say(simMsg, "");
+    $("simFile").parentElement.classList.toggle("is-on", simSource === "own");
+    if (simSource !== "own") {
+      const lang = simSource;
+      const out = `/samples/sample-${lang}-${level}.wav`;
+      setSrc($("simIn"), lang === "zh" ? "/samples/sample-clean.wav" : "/samples/sample-clean-en.wav");
+      setSrc($("simOut"), out);
+      simResult = { url: out, lang, ref: lang === "zh" ? ZH_SENTENCE : "" };
+      return;
+    }
+    setSrc($("simIn"), ownFile);
+    simResult = null;
+    if (!serverUp) { setSrc($("simOut"), ""); say(simMsg, "try.needServer"); return; }
+    say(simMsg, "try.working");
+    try {
+      const wav = await toWav(ownFile);
+      const out = await (await post("/simulate", { file: wav, severity: level })).blob();
+      setSrc($("simOut"), out);
+      simResult = { blob: out, lang: "zh", ref: "" };
+      say(simMsg, "");
+    } catch (e) { say(simMsg, errKey(e)); }
+  }
+
+  $("simSend").addEventListener("click", async () => {
+    if (!simResult) return;
+    const blob = simResult.blob || await (await fetch(simResult.url)).blob();
+    useForFile(blob, T("try.simClip"));
+    fileLang.set(simResult.lang);
+    $("fileRef").value = simResult.ref;
+    selectTab($("tabFile")); $("tabFile").focus();
+  });
+
+  /* --------------------------------------------------------- transcribe */
+
+  const fileMsg = $("fileMsg");
+  const fileLang = segment("fileLang");
+
+  function useForFile(blob, name) {
+    fileBlob = blob;
+    $("fileName").textContent = name;
+    $("fileRes").hidden = true;
+    say(fileMsg, "");
+  }
+
+  $("fileIn").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > MAX_BYTES) { say(fileMsg, "try.big"); return; }
+    useForFile(f, f.name);
+  });
+
+  function score(el, s) {
+    if (!s) { el.textContent = ""; return; }
+    say(el, "try.score", { n: Math.round(s.intelligibility_pct) });
+  }
+
+  $("fileGo").addEventListener("click", async () => {
+    if (!fileBlob) { say(fileMsg, "try.pickFirst"); return; }
+    if (!serverUp) { say(fileMsg, "try.needServer"); return; }
+    const go = $("fileGo");
+    go.disabled = true;
+    say(fileMsg, "try.working");
+    try {
+      const isWav = /^audio\/(x-)?wav$/.test(fileBlob.type);
+      const wav = isWav ? fileBlob : await toWav(fileBlob);
+      const j = await (await post("/transcribe", {
+        file: wav, language: fileLang.get(), baseline: "true", reference: $("fileRef").value.trim(),
+      })).json();
+      const ref = $("fileRef").value.trim(), lang = fileLang.get();
+      showText($("resOurs"), j.transcript, ref, lang);
+      showText($("resBase"), j.baseline_transcript, ref, lang);
+      score($("resOursS"), j.scores);
+      score($("resBaseS"), j.baseline_scores);
+      $("fileRes").hidden = false;
+      say(fileMsg, "try.took", { s: (j.elapsed_ms / 1000).toFixed(1) });
+    } catch (e) {
+      say(fileMsg, errKey(e));
+    } finally { go.disabled = false; }
+  });
+
+  /* ------------------------------------------------------------- server */
+
+  function setBadge(key, state) {
+    const b = $("tryServer");
+    b.dataset.state = state;
+    b.dataset.i18n = key;
+    applyI18n();
+  }
+
+  function offline() {
+    setBadge("try.down", "down");
+    $("tryOff").hidden = false;
+    $("liveBtn").disabled = true;
+  }
+
+  async function check() {
+    if (!OV.API) return offline();
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), HEALTH_TIMEOUT_MS);
+      const r = await fetch(OV.API + "/health", { cache: "no-store", headers: OV.HDRS, signal: ctl.signal });
+      clearTimeout(t);
+      if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return offline();
+      const h = await r.json();
+      serverUp = true;
+      setBadge(h.device === "cuda" ? "try.upGpu" : "try.upCpu", "up");
+      OV.enableLive();
+    } catch (e) { offline(); }
+  }
+
+  simulate();
+  check();
+})();
+</script>
+<script>
+/* What the self-building page (buildpage.html) does besides being built: its own strings,
+   the listening levels, the hero waveform and the results chart. Runs before build.js,
+   so the bars it makes are built along with everything else. */
+(() => {
+const $ = (id) => document.getElementById(id);
+
+/* -------------------------------------------------- strings only this page uses */
+Object.assign(STR.en, {
+  "bp.h1": "Captions for speech that is hard to understand",
+  "bp.capLab": "Severe slurring, one sentence",
+  "bp.s1": "Mandarin-speaking patients, each tested by a model that had never heard them",
+  "bp.s4": "of syllables heard with the wrong tone, down from 10.1%",
+  "bp.toneP": "In Mandarin, one syllable can mean four different words depending on its pitch. Many speech conditions flatten pitch, so these four start to sound alike. OwnVoice was trained to tell them apart anyway.",
+  "bp.resP": "Each pair of bars is one patient. The pale bar is how many errors Whisper made per 100 characters. The blue bar is OwnVoice, listening to someone it had never heard.",
+});
+Object.assign(STR.zh, {
+  "bp.h1": "為難以聽懂的說話產生字幕",
+  "bp.capLab": "嚴重口齒不清，同一句話",
+  "bp.s1": "位說中文的病人，每一位都由沒聽過他聲音的模型測試",
+  "bp.s4": "的音節被聽錯聲調，原本是 10.1%",
+  "bp.toneP": "中文裡，同一個音節因為聲調不同，可以是四個不同的字。很多說話障礙會讓聲調變平，這四個字聽起來就越來越像。OwnVoice 學會了把它們分開。",
+  "bp.resP": "每一對長條是一位病人。淺色是 Whisper 每 100 字的錯誤數，藍色是 OwnVoice 聽一位從沒聽過的人時的錯誤數。",
+});
+applyI18n();
+
+/* -------------------------------------------- listening: four levels of slurring */
+// shortcut: copied from app.js (which expects the full homepage); keep the two in step if the clips change.
+const REF = "與地主做良性的溝通";
+const CLIPS = [
+  { src: "/samples/sample-clean.wav",       base: "與地主做人性的溝通", own: "與地主做人性的溝通" },
+  { src: "/samples/sample-zh-mild.wav",     base: "與地主做人性的溝通", own: "與地主做人性的溝通" },
+  { src: "/samples/sample-zh-moderate.wav", base: "與地主作良性的溝通", own: "與地主做人性的溝通" },
+  { src: "/samples/sample-zh-severe.wav",   base: "與地主做人心的構同", own: "與地主做人性的溝通" },
+];
+const player = $("player"), playBtn = $("playBtn"), heroPlay = $("heroPlay");
+const levelBtns = [...document.querySelectorAll(".levels button")];
+let level = 0, fromHero = false;
+function mark(el, text) {   // every transcript has the reference's length, so characters compare by position
+  el.replaceChildren(...[...text].map((c, i) => {
+    if (c === REF[i]) return document.createTextNode(c);
+    const em = document.createElement("em");
+    em.textContent = c;
+    return em;
+  }));
+}
+function labelPlay() {
+  const on = !player.paused;
+  playBtn.classList.toggle("is-on", on && !fromHero);
+  playBtn.setAttribute("aria-label", T(on && !fromHero ? "hear.stop" : "hear.play"));
+  heroPlay.classList.toggle("is-on", on && fromHero);
+  heroPlay.setAttribute("aria-label", T(on && fromHero ? "hear.stop" : "hero.play"));
+}
+function describe() {
+  mark($("baseText"), CLIPS[level].base);
+  mark($("ownText"), CLIPS[level].own);
+  $("hearNote").textContent = T("hear.note" + level);
+  levelBtns.forEach((b, k) => b.setAttribute("aria-pressed", k === level));
+  labelPlay();
+}
+function play(i, hero) {
+  fromHero = hero;
+  player.src = CLIPS[i].src;
+  player.play().catch((e) => { if (e.name !== "AbortError") $("hearNote").textContent = T("hear.err"); });
+}
+levelBtns.forEach((b, k) => b.addEventListener("click", () => {
+  const wasPlaying = !player.paused && !fromHero;
+  level = k;
+  describe();
+  if (wasPlaying) play(level, false);
+}));
+playBtn.addEventListener("click", () => (player.paused || fromHero ? play(level, false) : player.pause()));
+heroPlay.addEventListener("click", () => (player.paused || !fromHero ? play(3, true) : player.pause()));   // the hero card plays the severe clip
+for (const ev of ["play", "pause", "ended"]) player.addEventListener(ev, labelPlay);
+describe();
+addEventListener("ownvoice:lang", describe);
+
+/* ------------------------------------------------- the hero card's waveform */
+const WAVE_BARS = 32;
+for (let i = 0; i < WAVE_BARS; i++) {
+  const bar = document.createElement("i");
+  // a few bursts of syllables with quiet gaps, fixed so the card looks the same every visit
+  const h = 0.12 + 0.88 * Math.abs(Math.sin(i * 0.9) * Math.sin(i * 0.23 + 0.6));
+  bar.style.height = Math.round(h * 100) + "%";
+  bar.dataset.b = "box";
+  bar.dataset.from = "bottom";
+  $("wave").append(bar);
+}
+
+/* ------------------------------------------------------------ patient results */
+// shortcut: copied from app.js. Character error rate per patient, [Whisper small, OwnVoice], sorted, no identifiers.
+const PATIENTS = [[.2,.016],[.202,.008],[.346,.018],[.357,.042],[.393,.038],[.429,.064],[.431,.018],[.44,.033],[.498,.058],[.671,.077],[.808,.092],[.904,.366],[.984,.417],[.999,.188],[1.029,.072],[1.085,.209],[1.092,.313],[1.11,.252],[1.117,.391],[1.207,.339],[1.449,.323]];
+const MAX_CER = 1.5;
+for (const [a, b] of PATIENTS) {
+  const col = document.createElement("div");
+  col.className = "col";
+  for (const [cls, v] of [["b-base", a], ["b-own", b]]) {
+    const bar = document.createElement("i");
+    bar.className = cls;
+    bar.style.height = (v / MAX_CER) * 100 + "%";
+    bar.title = Math.round(v * 100);
+    bar.dataset.b = "box";
+    bar.dataset.from = "bottom";
+    col.append(bar);
+  }
+  $("plot").append(col);
+}
+})();
+</script>
+<script>
+/* Builds buildpage.html on screen. Every element marked data-b is put in place by a cursor:
+     line  drawn with a pen          box   dragged out as a gray placeholder, styled a moment later
+     text  typed into a text box     path  traced with a pen
+     fill  a section background poured in
+   Cursors move at an ordinary hand speed; the page goes up quickly because many work at once.
+   They build in reading order, a little ahead of the reader, and leave when there is nothing left.
+   Content is only clipped, never removed, so screen readers and keyboards always get the page;
+   with reduced motion this script does nothing and the page is simply there. */
+(() => {
+const root = document.documentElement;
+if (!root.classList.contains("bt")) return;
+
+const COLORS = ["#f24e1e", "#a259ff", "#1abcfe", "#0acf83", "#ff7262", "#ffc700", "#9747ff", "#e8467c", "#14ae5c", "#0d99ff", "#ff8a00", "#2448e0"];
+const MAX_AGENTS = 40;
+const AHEAD = 1.6;          // build down to this many screen heights below the top of the view
+const START_S = 0.35, SPAWN_GAP_S = 0.05, IDLE_LEAVE_S = 0.8, GRAY_HOLD_S = 0.6;
+const TYPE_CPS = 38;        // characters a second, per cursor
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const T = window.T || ((k) => k);
+const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
+
+/* ------------------------------------------------------------------ tasks */
+const tasks = [], made = new Map();   // element -> the task that puts it on the page
+const bySection = new Map();          // section -> its tasks, so a finished section can drop its frame lines
+const add = (kind, el, deps, extra) => {
+  const t = { kind, el, deps: deps.filter(Boolean), state: "wait", ...extra };
+  tasks.push(t);
+  const sec = el.closest(".s, .nav");
+  if (sec) { if (!bySection.has(sec)) bySection.set(sec, []); bySection.get(sec).push(t); }
+  return t;
+};
+for (const el of document.querySelectorAll("[data-b]")) {
+  const kind = el.dataset.b;
+  const up = made.get(el.parentElement?.closest("[data-b]"));
+  // everything in a section waits for the section's first line, so each section starts as a frame
+  const firstLine = el.closest(".s, .nav")?.querySelector('[data-b="line"]');
+  const frame = kind !== "line" && kind !== "fill" && firstLine ? made.get(firstLine) : null;   // a fill comes first: its lines sit on it
+  if (kind === "box") {
+    const draw = add("draw", el, [up, frame]);
+    made.set(el, draw);
+    add("style", el, [draw], { draw });
+    el.classList.add(el.querySelector("[data-b]") ? "bt-shell" : "bt-leaf");
+  } else {
+    made.set(el, add(kind, el, [up, frame]));
+  }
+  if (kind === "path") el.style.setProperty("--len", el.getTotalLength());
+  el.classList.add("bt-wait");
+}
+
+let time = 0;
+function finish(t) {
+  if (t.state === "done") return;
+  t.state = "done";
+  t.end = time;
+  const el = t.el;
+  const sec = el.closest(".s, .nav");
+  if (sec && bySection.get(sec)?.every((x) => x.state === "done")) sec.classList.add("bt-built");
+  el.style.clipPath = "";
+  if (t.kind === "draw") { el.classList.add("bt-gray"); el.classList.remove("bt-wait"); return; }
+  if (t.kind === "style") {
+    el.classList.add("bt-styling");
+    el.classList.remove("bt-gray", "bt-wait");
+    setTimeout(() => el.classList.remove("bt-styling"), 500);
+    return;
+  }
+  if (t.kind === "fill") el.classList.add("bt-fillin");
+  if (t.kind === "path") { el.style.strokeDashoffset = ""; el.style.strokeDasharray = ""; }
+  el.classList.remove("bt-wait");
+}
+// someone tabbing ahead of the build gets what they reach at once
+document.addEventListener("focusin", (e) => {
+  for (const t of tasks) if (t.el.contains(e.target)) finish(t);
+});
+
+/* ------------------------------------------------------------------ layer */
+const layer = document.createElement("div");
+layer.className = "bt-layer";
+layer.setAttribute("aria-hidden", "true");   // a show of the build; the page itself carries the content
+document.body.append(layer);
+// the layer spans the whole document and scrolls with it, so nothing drawn on it lags the page
+new ResizeObserver(() => { layer.style.height = root.scrollHeight + "px"; }).observe(document.body);
+const rulers = document.createElement("canvas");
+rulers.className = "bt-rulers";
+rulers.setAttribute("aria-hidden", "true");
+document.body.append(rulers);
+const rctx = rulers.getContext("2d");
+const mark = (cls, html = "") => { const n = document.createElement("div"); n.className = cls; n.innerHTML = html; layer.append(n); return n; };
+const put = (n, x, y, w, h) => {
+  n.style.transform = `translate(${x}px,${y}px)`;
+  if (w !== undefined) { n.style.width = Math.max(0, w) + "px"; n.style.height = Math.max(0, h) + "px"; }
+};
+const HANDLES = "<i></i><i></i><i></i><i></i>";
+
+/* ---------------------------------------------------------------- cursors */
+const SHAPES = {
+  arrow: `<path class="fill" d="M4 3v15.5l4.2-4 3 6.4 2.8-1.2-3-6.3h6z"/>`,
+  text: `<path class="halo" d="M7 3h8M11 3v16M7 19h8"/><path class="line" d="M7 3h8M11 3v16M7 19h8"/>`,
+  cross: `<path class="halo" d="M11 3v16M3 11h16"/><path class="line" d="M11 3v16M3 11h16"/>`,
+  pen: `<path class="fill" d="M3 19l2.5-8.5L13 4l5 5-6.5 7.5z"/><circle cx="9.5" cy="12.5" r="1.6" fill="#fff"/>`,
+};
+const OFFSET = { arrow: [-3, -2], pen: [-2, -19] };   // where each shape's hot spot sits
+const agents = [];
+let spawned = 0, workers = 0;
+function spawn(x, y) {
+  const el = mark("bt-cur");
+  el.style.setProperty("--c", COLORS[spawned++ % COLORS.length]);
+  const a = { x, y, el, shape: "", task: null, gen: null, idle: 0, leaving: false, worked: false, press: 0 };
+  shape(a, "arrow");
+  agents.push(a);
+  return a;
+}
+function shape(a, s) {
+  if (a.shape === s) return;
+  a.shape = s;
+  const [dx, dy] = OFFSET[s] || [-11, -11];
+  a.el.innerHTML = `<svg viewBox="0 0 22 22" style="left:${dx}px;top:${dy}px">${SHAPES[s]}</svg>`;
+}
+
+function* wait(s) { for (let t = 0; t < s;) t += yield; }
+function* moveTo(a, target) {   // an unhurried hand: a slight arc, eased at both ends
+  const x0 = a.x, y0 = a.y;
+  let p = target();
+  const d = Math.hypot(p.x - x0, p.y - y0);
+  const dur = clamp(0.25 + Math.sqrt(d) * 0.018, 0.3, 0.9);
+  const bend = (Math.random() < 0.5 ? -1 : 1) * rand(0.04, 0.12) * Math.min(d, 500);
+  for (let t = 0; t < dur;) {
+    t += yield;
+    const k = ease(Math.min(1, t / dur)), b = Math.sin(Math.PI * k) * bend;
+    p = target();
+    const dx = p.x - x0, dy = p.y - y0, len = Math.hypot(dx, dy) || 1;
+    a.x = x0 + dx * k - (dy / len) * b;
+    a.y = y0 + dy * k + (dx / len) * b;
+  }
+  p = target(); a.x = p.x; a.y = p.y;
+}
+function* glide(dur, step) { for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) / dur); step(ease(k)); } }
+function* click(a) { a.press = 1; yield* wait(0.08); a.press = 0; }
+
+function* drawLine(a, t) {
+  shape(a, "pen");
+  const el = t.el, b0 = box(el), down = b0.h > b0.w;
+  yield* moveTo(a, () => box(el));
+  a.press = 1;
+  yield* glide(clamp((down ? b0.h : b0.w) / 1100, 0.35, 1.1), (k) => {
+    const b = box(el);
+    el.style.clipPath = down ? `inset(0 0 ${(1 - k) * 100}% 0)` : `inset(0 ${(1 - k) * 100}% 0 0)`;
+    a.x = b.x + (down ? 0 : b.w * k); a.y = b.y + (down ? b.h * k : 0);
+  });
+  a.press = 0;
+}
+function* dragBox(a, t) {
+  shape(a, "cross");
+  const el = t.el, up = el.dataset.from === "bottom";
+  const sel = mark("bt-box", HANDLES + `<b class="bt-badge"></b>`);
+  yield* moveTo(a, () => { const b = box(el); return { x: b.x, y: up ? b.y + b.h : b.y }; });
+  a.press = 1;
+  el.classList.add("bt-gray");
+  const b0 = box(el);
+  yield* glide(clamp(0.3 + Math.sqrt(b0.w * b0.h) / 1100, 0.3, 0.8), (k) => {
+    const b = box(el), w = b.w * k, h = b.h * k, y = up ? b.y + b.h - h : b.y;
+    el.style.clipPath = up ? `inset(${b.h - h}px ${b.w - w}px 0 0)` : `inset(0 ${b.w - w}px ${b.h - h}px 0)`;
+    put(sel, b.x, y, w, h);
+    sel.lastChild.textContent = `${Math.round(w)} × ${Math.round(h)}`;
+    a.x = b.x + w; a.y = up ? y : b.y + h;
+  });
+  a.press = 0;
+  finish(t);
+  yield* wait(0.15);
+  sel.remove();
+}
+function* restyle(a, t) {   // click the placeholder; it takes on its colour, corners and shadow
+  shape(a, "arrow");
+  const sel = mark("bt-box", HANDLES);
+  yield* moveTo(a, () => { const b = box(t.el); return { x: b.x + b.w / 2, y: b.y + Math.min(b.h / 2, 60) }; });
+  const b = box(t.el);
+  put(sel, b.x, b.y, b.w, b.h);
+  yield* click(a);
+  finish(t);
+  yield* wait(0.12);
+  sel.remove();
+}
+function lineHeight(el) {
+  const cs = getComputedStyle(el), v = parseFloat(cs.lineHeight);
+  return Number.isNaN(v) ? parseFloat(cs.fontSize) * 1.25 : v;
+}
+function* typeText(a, t) {
+  shape(a, "text");
+  const el = t.el, lh = lineHeight(el), frame = mark("bt-box"), caret = mark("bt-caret");
+  caret.style.height = lh * 0.8 + "px";
+  yield* moveTo(a, () => { const b = box(el); return { x: b.x, y: b.y + lh / 2 }; });
+  yield* click(a);
+  yield* glide(clamp(el.textContent.trim().length / TYPE_CPS, 0.3, 2.6), (k) => {
+    const b = box(el), lines = Math.max(1, Math.round(b.h / lh)), pos = Math.min(k * lines, lines - 1e-6);
+    const i = Math.floor(pos), x = (pos - i) * b.w, y = i * lh;
+    el.style.clipPath = `polygon(0 0,100% 0,100% ${y}px,${x}px ${y}px,${x}px ${y + lh}px,0 ${y + lh}px)`;
+    put(frame, b.x, b.y, b.w, Math.min(b.h, y + lh));
+    put(caret, b.x + x, b.y + y + lh * 0.1);
+    a.x = b.x + x + 5; a.y = b.y + y + lh * 0.55;
+  });
+  finish(t);
+  caret.remove();
+  yield* wait(0.1);
+  frame.remove();
+}
+function* tracePath(a, t) {
+  shape(a, "pen");
+  const el = t.el, len = el.getTotalLength();
+  const at = (k) => {
+    const q = el.getPointAtLength(len * k), p = new DOMPoint(q.x, q.y).matrixTransform(el.getScreenCTM());
+    return { x: p.x + scrollX, y: p.y + scrollY };
+  };
+  yield* moveTo(a, () => at(0));
+  a.press = 1;
+  yield* glide(0.7, (k) => { el.style.strokeDashoffset = len * (1 - k); const p = at(k); a.x = p.x; a.y = p.y; });
+  a.press = 0;
+}
+function* pour(a, t) {
+  shape(a, "arrow");
+  yield* moveTo(a, () => { const b = box(t.el); return { x: b.x + 70, y: clamp(b.y + 70, scrollY + 90, scrollY + innerHeight - 90) }; });
+  yield* click(a);
+}
+function* hold() { for (;;) yield; }   // nothing to do: stay put, then leave
+function* leave(a) {
+  shape(a, "arrow");
+  const right = a.x - scrollX > innerWidth / 2;
+  yield* moveTo(a, () => ({ x: scrollX + (right ? innerWidth + 60 : -60), y: a.y }));
+}
+const RUN = { line: drawLine, draw: dragBox, style: restyle, text: typeText, path: tracePath, fill: pour };
+function* work(a, t) { yield* RUN[t.kind](a, t); finish(t); }
+
+/* ------------------------------------------------------------- scheduling */
+let open = [], openAt = -1;
+function available() {   // measured a few times a second, not every frame
+  if (time - openAt < 0.1) return open;
+  openAt = time;
+  open = [];
+  for (const t of tasks) {
+    if (t.state !== "wait" || !t.deps.every((d) => d.state === "done")) continue;
+    if (t.kind === "style" && time - t.draw.end < GRAY_HOLD_S) continue;   // placeholders stay gray for a beat
+    const r = t.el.getBoundingClientRect();
+    if (!r.width && !r.height) { finish(t); continue; }   // not shown at this width
+    if (r.top > innerHeight * AHEAD) continue;            // not reached yet
+    t.top = r.top + scrollY;
+    open.push(t);
+  }
+  return open.sort((p, q) => p.top - q.top);   // reading order
+}
+let spawnWait = 0;
+function schedule(dt) {
+  spawnWait -= dt;
+  for (const t of available()) {
+    if (t.state !== "wait") continue;
+    const b = box(t.el), cx = b.x + b.w / 2, cy = b.y + Math.min(b.h, 200) / 2;
+    let best = null, dist = Infinity;
+    for (const a of agents) {
+      if (a.task || a.leaving) continue;
+      const d = Math.hypot(a.x - cx, a.y - cy);
+      if (d < dist) { dist = d; best = a; }
+    }
+    if (!best) {
+      if (agents.length >= MAX_AGENTS || spawnWait > 0) break;
+      spawnWait = SPAWN_GAP_S;   // a new cursor comes in from the nearer side
+      best = spawn(scrollX + (cx - scrollX < innerWidth / 2 ? -30 : innerWidth + 30), clamp(cy, scrollY + 40, scrollY + innerHeight - 40));
+    }
+    t.state = "active";
+    best.task = t; best.gen = work(best, t); best.idle = 0;
+    if (!best.worked) { best.worked = true; workers++; }
+  }
+}
+function step(a, dt) {
+  if (!a.task) {
+    a.idle += dt;
+    if (!a.leaving && a.idle > IDLE_LEAVE_S) { a.leaving = true; a.gen = leave(a); }
+    a.gen ??= hold();
+  }
+  if (!a.gen.next(dt).done) return true;
+  a.task = null; a.gen = null;
+  if (!a.leaving) return true;
+  a.el.remove();
+  agents.splice(agents.indexOf(a), 1);
+  return false;
+}
+
+/* ----------------------------------------------------------------- rulers */
+function drawRulers() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, R = 18;
+  if (rulers.width !== W * dpr || rulers.height !== H * dpr) { rulers.width = W * dpr; rulers.height = H * dpr; }
+  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rctx.clearRect(0, 0, W, H);
+  rctx.fillStyle = "#2c2c2c";
+  rctx.fillRect(0, 0, W, R); rctx.fillRect(0, 0, R, H);
+  rctx.strokeStyle = "#5c5c5c"; rctx.fillStyle = "#8c8c8c"; rctx.font = "500 9px Instrument Sans, system-ui, sans-serif";
+  rctx.beginPath();
+  for (let x = 0; x < W; x += 10) { const big = x % 100 === 0; rctx.moveTo(x + 0.5, R); rctx.lineTo(x + 0.5, R - (big ? 8 : 4)); if (big && x) rctx.fillText(x, x + 3, 9); }
+  for (let y = Math.floor(scrollY / 10) * 10; y < scrollY + H; y += 10) {
+    const sy = y - scrollY + 0.5, big = y % 100 === 0;
+    rctx.moveTo(R, sy); rctx.lineTo(R - (big ? 8 : 4), sy);
+    if (big && sy > R) { rctx.save(); rctx.translate(9, sy - 3); rctx.rotate(-Math.PI / 2); rctx.fillText(y, 0, 0); rctx.restore(); }
+  }
+  rctx.stroke();
+  rctx.fillStyle = "#2c2c2c"; rctx.fillRect(0, 0, R, R);
+}
+
+/* ------------------------------------------------------------------- loop */
+const count = document.getElementById("btCount");
+const sayCount = () => { if (count) count.textContent = T("build.count").replace("{n}", workers); };
+addEventListener("ownvoice:lang", () => count?.textContent && sayCount());
+let last = performance.now(), ended = false;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now; time += dt;
+  const allDone = tasks.every((t) => t.state === "done");
+  if (allDone && !ended) {
+    ended = true;
+    root.classList.add("bt-done");
+    sayCount();
+    for (const a of agents) if (!a.task && !a.leaving) { a.leaving = true; a.gen = leave(a); }
+  }
+  if (time > START_S && !allDone) schedule(dt);
+  for (const a of [...agents]) {
+    if (!step(a, dt)) continue;
+    a.el.style.transform = `translate(${a.x}px,${a.y}px) scale(${1 - a.press * 0.15})`;
+  }
+  const busy = agents.some((a) => a.task);
+  rulers.classList.toggle("on", busy);
+  if (busy) drawRulers();
+  if (ended && !agents.length) { layer.remove(); setTimeout(() => rulers.remove(), 500); return; }   // everyone has gone
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

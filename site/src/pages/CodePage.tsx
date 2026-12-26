@@ -52,13 +52,13 @@ export function CodePage() {
         </div>
       </section>
 
-      <section className="section" style={{ background: "#0b0a10", color: "var(--cream)" }}>
+      <section className="section" style={{ background: "#0a1130", color: "var(--cream)" }}>
         <div className="container">
           <Reveal as="p" className="eyebrow" style={{ color: "var(--tangerine)" }}>What did not</Reveal>
           <Reveal as="h2" className="display-lg" delay={60} style={{ marginBottom: "0.6em" }}>
             Negative results, kept in the repo.
           </Reveal>
-          <Reveal as="p" className="lead" delay={100} style={{ color: "rgba(244,239,230,0.82)", maxWidth: "64ch", marginBottom: "1.4em" }}>
+          <Reveal as="p" className="lead" delay={100} style={{ color: "rgba(241,244,252,0.82)", maxWidth: "64ch", marginBottom: "1.4em" }}>
             The voice-conversion route was the architecture the literature
             recommends. We built it, measured it, and it lost to leaving the
             audio alone. Deleting that would make the project look better and be
@@ -69,7 +69,7 @@ export function CodePage() {
               <Reveal key={n.t} className="tile tile--ink" delay={i * 70}
                 style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.14)" }}>
                 <h3 style={{ fontSize: "1.2rem" }}>{n.t}</h3>
-                <p style={{ color: "rgba(244,239,230,0.8)", marginTop: "0.4em" }}>{n.d}</p>
+                <p style={{ color: "rgba(241,244,252,0.8)", marginTop: "0.4em" }}>{n.d}</p>
               </Reveal>
             ))}
           </div>

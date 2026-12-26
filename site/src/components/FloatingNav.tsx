@@ -33,7 +33,7 @@ export function FloatingNav() {
   };
 
   return (
-    <nav className={`fnav ${scrolled ? "is-solid" : ""}`} aria-label="Primary">
+    <nav className={`fnav ${scrolled ? "is-solid" : pathname !== "/how" ? "is-over" : ""}`} aria-label="Primary">
       {/* The product site is the home page; this app lives under /research/. */}
       <a className="fnav__brand" href="/" aria-label="OwnVoice home">
         Own<span>Voice</span>
@@ -57,8 +57,11 @@ export function FloatingNav() {
           display:flex; align-items:center; justify-content:space-between;
           padding:14px clamp(16px,4vw,40px); transition:background .3s ease, box-shadow .3s ease;
           background:transparent; }
-        .fnav.is-solid { background:rgba(244,239,230,0.82); backdrop-filter:blur(12px);
-          box-shadow:0 1px 0 rgba(20,17,15,0.08); }
+        .fnav.is-solid { background:rgba(241,244,252,0.82); backdrop-filter:blur(12px);
+          box-shadow:0 1px 0 rgba(13,22,54,0.08); }
+        .fnav.is-over :is(.fnav__brand, .fnav__brand span, .fnav__links a) { color:#fff; }
+        .fnav.is-over .fnav__links a.is-active { background:rgba(255,255,255,0.16); }
+        .fnav.is-over .fnav__cta { background:#fff; color:var(--ink); }
         .fnav__brand { background:none; border:none; font-family:var(--font-display);
           font-weight:900; font-size:1.25rem; letter-spacing:-0.02em; color:var(--ink);
           cursor:pointer; text-decoration:none; }
@@ -67,7 +70,7 @@ export function FloatingNav() {
         .fnav__links a { font-family:var(--font-body); font-weight:600; font-size:0.92rem;
           color:var(--ink-soft); padding:8px 12px; border-radius:999px; text-decoration:none;
           transition:background .2s, color .2s; }
-        .fnav__links a:hover { background:rgba(20,17,15,0.07); color:var(--ink); }
+        .fnav__links a:hover { background:rgba(13,22,54,0.07); color:var(--ink); }
         .fnav__links a.is-active { color:var(--ink); background:rgba(62,107,224,0.12); }
         .fnav__cta { background:var(--ink); color:var(--cream); border:none; border-radius:999px;
           font-family:var(--font-body); font-weight:600; font-size:0.9rem; padding:9px 18px;

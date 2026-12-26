@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-page="contact">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Contact OwnVoice</title>
+<meta name="description" content="Send the OwnVoice team a question, a correction or feedback." />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#f6f7fb" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="contact-page">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="nav is-solid">
+  <a class="nav-brand" href="/">OwnVoice</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="/#what" data-i18n="nav.what">What it is</a>
+    <a href="/#results" data-i18n="nav.results">Results</a>
+    <a href="/#use" data-i18n="nav.use">Use it</a>
+    <a href="/contact.html" aria-current="page" data-i18n="nav.contact">Contact</a>
+  </nav>
+  <button id="langBtn" class="lang" type="button" aria-label="Switch to Chinese">中文</button>
+  <a class="btn btn-small" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="nav.demo">Live demo</a>
+</header>
+
+<main id="main" class="contact">
+  <div class="contact-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="contact-intro">
+    <h1 data-i18n="contact.h1">Write to us</h1>
+    <p data-i18n="contact.lede">Questions, corrections, research or press, or how it worked for you. We read every message and reply by email, usually within a few days.</p>
+    <p class="contact-privacy" data-i18n="contact.privacy">Sent straight to our inbox over an encrypted connection. No tracking, no account, and nothing is stored on this site.</p>
+    <dl class="contact-direct">
+      <div><dt data-i18n="contact.d.mail">Email us directly</dt><dd><a href="mailto:andrewshih0407@gmail.com">andrewshih0407@gmail.com</a></dd></div>
+      <div><dt data-i18n="contact.d.gh">Code, bugs and ideas</dt><dd><a href="https://github.com/andrewshih0407/ownvoice" target="_blank" rel="noopener noreferrer">github.com/andrewshih0407/ownvoice</a></dd></div>
+    </dl>
+  </div>
+
+  <form class="contact-card" id="contactForm" action="/api/contact" method="post" novalidate>
+    <div class="field">
+      <label for="cName" data-i18n="contact.name">Your name</label>
+      <input id="cName" name="name" type="text" autocomplete="name" maxlength="100" required aria-describedby="cNameErr" />
+      <p class="field-err" id="cNameErr" data-i18n="contact.e.name" hidden>Add your name, up to 100 characters.</p>
+    </div>
+    <div class="field">
+      <label for="cEmail" data-i18n="contact.email">Email we should reply to</label>
+      <input id="cEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="cEmailErr" />
+      <p class="field-err" id="cEmailErr" data-i18n="contact.e.email" hidden>Add an email address we can reply to.</p>
+    </div>
+    <div class="field">
+      <label for="cTopic" data-i18n="contact.topic">What it’s about</label>
+      <select id="cTopic" name="topic">
+        <option value="question" data-i18n="contact.t.q">A question</option>
+        <option value="research" data-i18n="contact.t.res">Research or press</option>
+        <option value="feedback" data-i18n="contact.t.a11y">Accessibility or how it worked for you</option>
+        <option value="other" data-i18n="contact.t.other">Something else</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cMsg" data-i18n="contact.msg">Message</label>
+      <textarea id="cMsg" name="message" rows="7" minlength="10" maxlength="4000" required aria-describedby="cMsgHint cMsgErr"></textarea>
+      <p class="field-hint"><span id="cMsgHint" data-i18n="contact.hint">Please don’t include medical details or recordings. We only use what you send here to reply to you.</span> <span class="count" id="cCount" aria-hidden="true">0 of 4000</span></p>
+      <p class="field-err" id="cMsgErr" data-i18n="contact.e.msg" hidden>Write at least 10 characters, up to 4000.</p>
+    </div>
+    <!-- a field people never see; bots that fill every input give themselves away -->
+    <div class="trap" aria-hidden="true">
+      <label for="cSite">Website</label>
+      <input id="cSite" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <button class="btn btn-ink" id="cSend" type="submit" data-i18n="contact.send">Send message</button>
+    <p class="contact-status" id="cStatus" role="status" aria-live="polite"></p>
+    <a class="btn btn-quiet" id="cGh" href="https://github.com/andrewshih0407/ownvoice/issues/new" rel="noopener noreferrer" target="_blank" data-i18n="contact.gh" hidden>Open an issue on GitHub</a>
+  </form>
+</main>
+
+<footer class="contact-foot">
+  <p><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span> · <span data-i18n="foot.med">A research project, not a medical device</span></p>
+</footer>
+
+<script src="/i18n.js"></script>
+<script src="/contact.js"></script>
+<script src="/glass.js"></script>
+</body>
+</html>

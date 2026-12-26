@@ -15,7 +15,7 @@ const AWARDS = [
     mark: "PH",
     title: "Team of Excellence",
     event: "Presidential Hackathon, Taiwan",
-    detail: "International Track",
+    detail: "International Track · presented at the Presidential Office, Taipei",
     year: "2026",
     tone: "tangerine",
   },

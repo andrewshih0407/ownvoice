@@ -4,11 +4,11 @@
  * The site is static and has no backend of its own, so the model address is
  * supplied at runtime:
  *
- *   ?api=https://something.ngrok-free.app   sets it and remembers it
+ *   ?api=https://something.ngrok-free.app   sets it for this tab
  *   ?api=                                    clears it
  *
- * The chosen address is kept in localStorage so a visitor does not have to
- * paste it again. With nothing set, a local preview talks to the API on its
+ * The chosen address is kept in sessionStorage, for this tab only, and must be
+ * https (or http on localhost). With nothing set, a local preview talks to the API on its
  * default port, and the public site uses PUBLIC_API once a hosted server exists.
  * try.js checks the server and only then calls OV.enableLive().
  *
@@ -37,14 +37,26 @@ const HDRS = { "ngrok-skip-browser-warning": "true" };
 
 /* ------------------------------------------------------------ api address */
 
+/* Only https servers, or plain http on this machine. A ?api= link is kept for this tab
+   only (sessionStorage), so a link someone else sends cannot quietly route a visitor's
+   audio to their server on every later visit. try.js shows the host when it is not ours. */
+function safeApi(v) {
+  try {
+    const u = new URL(v);
+    const local = /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+    if (u.username || u.password || !(u.protocol === "https:" || (local && u.protocol === "http:"))) return null;
+    return u.origin + u.pathname.replace(/\/+$/, "");
+  } catch (e) { return null; }
+}
+
 function resolveApi() {
   const q = new URLSearchParams(location.search);
   if (q.has("api")) {
-    const v = (q.get("api") || "").trim().replace(/\/+$/, "");
-    try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {}
-    return v || null;
+    const v = safeApi((q.get("api") || "").trim());
+    try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) {}
+    if (v) return v;
   }
-  try { const v = localStorage.getItem(KEY); if (v) return v; } catch (e) {}
+  try { const v = safeApi(sessionStorage.getItem(KEY) || ""); if (v) return v; } catch (e) {}
   return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? LOCAL_API : (PUBLIC_API || null);
 }
 
@@ -252,4 +264,4 @@ async function enableLive() {
   window.addEventListener("beforeunload", () => { if (recording) stop(); });
 }
 
-window.OV = { API, HDRS, encodeWav, downsample, enableLive };
+window.OV = { API, CUSTOM: !!API && API !== LOCAL_API && API !== PUBLIC_API, HDRS, encodeWav, downsample, enableLive };

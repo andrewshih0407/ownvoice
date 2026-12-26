@@ -14,7 +14,7 @@ const PANELS = [
   { n: "02", key: "After training on real patients", metric: "−79%", note: "Character error rate 0.750 → 0.159. Every patient is scored by a model that never heard them or their test sentences (4-fold, speaker- and text-disjoint).", cls: "g--violet" },
   { n: "03", key: "Severe improves too", metric: "1.160 → 0.339", note: "All six severe patients improved (−71%); mild −90%, moderate −79%. Severe is still the hardest: about one character in three is wrong.", cls: "g--tangerine" },
   { n: "04", key: "Tone, finally", metric: "−94%", note: "Our tone metric STER fell 0.101 → 0.006. Trained on simulated speech alone, tone barely moved (−0.004); real patient speech is what fixed it.", cls: "g--marigold" },
-  { n: "05", key: "One model per person", metric: "−47%", note: "Fine-tuning on a patient's own clips: 10 clips −8% (not significant), 40 clips −25%, 150 clips −47%, 17 of 21 better. Next: small LoRA adapters, a few MB per user.", cls: "g--grass" },
+  { n: "05", key: "One model per person", metric: "−23%", note: "A small LoRA adapter (about 15 MB per person) trained on 40 of a patient's own recordings cut errors a further 23% on top of the real-patient model: pre-registered, 14 of 18 patients better, and another patient's recordings did not help. 160 recordings: CER 0.097. Fine-tuning the whole model instead: 40 clips −25%, 150 clips −47%.", cls: "g--grass" },
 ];
 
 export function Evidence() {

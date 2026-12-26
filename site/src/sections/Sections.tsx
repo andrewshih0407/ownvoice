@@ -48,7 +48,7 @@ export function Science() {
     { figure: "−94%", label: "tone errors (our STER metric), 0.101 → 0.006", cls: "tile--marigold" },
     { figure: "21 / 21", label: "patients improved, including all six with severe dysarthria", cls: "tile--tangerine" },
     { figure: "−28%", label: "character errors on 8 English patients (TORGO), 0.501 → 0.360", cls: "tile--grass" },
-    { figure: "−47%", label: "more, when the model is fine-tuned on 150 of a patient's own clips; 17 of 21 improved", cls: "tile--violet" },
+    { figure: "−23%", label: "more, from a small adapter trained on 40 of a patient's own recordings (pre-registered, 14 of 18 patients); 160 recordings: CER 0.097", cls: "tile--violet" },
     {
       figure: "Real patients, honest limits",
       label: "severe speech is still about one character in three wrong, the patients come from one corpus of short commands, and there is no clinical pilot yet",

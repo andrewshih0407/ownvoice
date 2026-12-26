@@ -37,6 +37,7 @@ try {
 </script>
 </head>
 <body>
+<div class="progress" aria-hidden="true"></div>
 <div class="opening" aria-hidden="true">
   <i class="op-line op-t"></i><i class="op-line op-b"></i><i class="op-line op-l"></i><i class="op-line op-r"></i>
   <i class="op-dot"></i><i class="op-dot"></i><i class="op-dot"></i><i class="op-dot"></i>
@@ -73,6 +74,7 @@ try {
         <a class="btn btn-ink" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="hero.cta">Try the live demo</a>
         <a class="btn btn-quiet" href="#hear" data-i18n="hero.more">Listen to an example</a>
       </div>
+      <a class="cred rise" href="#recognition"><span data-i18n="hero.cred1">Honored by Taiwan’s government</span><span data-i18n="hero.cred2">Award presented by the President</span></a>
     </div>
   </div>
   <div class="band">
@@ -183,7 +185,7 @@ try {
     </figcaption>
   </figure>
   <div class="results-notes">
-    <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Wrong tones dropped from 10.1% of syllables to 0.6%.</p>
+    <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Among syllables whose sounds were otherwise right, the wrong-tone rate per recording averaged 10.1% with Whisper and 0.6% with OwnVoice.</p>
     <p class="rise" data-i18n="res.n2" data-i18n-html><b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.</p>
   </div>
   <div class="mine" id="personal">
@@ -198,7 +200,7 @@ try {
         <div style="--v:19"><dt data-i18n="me.1">40 from another patient</dt><dd>19</dd></div>
         <div class="is-own" style="--v:14"><dt data-i18n="me.2">40 of their own</dt><dd>14</dd></div>
       </dl>
-      <p data-i18n="me.note">This test used a faster setting than the chart above, so it starts at 18 instead of 16. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.</p>
+      <p data-i18n="me.note">This test used a faster setting than the chart above, so it starts at 18 instead of 16. With the chart’s setting, a smaller check showed an 18% drop. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.</p>
     </figure>
   </div>
   <div class="limits" id="limits">
@@ -363,9 +365,23 @@ try {
 
 <section class="awards" id="recognition" aria-labelledby="awTitle">
   <h2 id="awTitle" data-i18n="aw.h2">Recognition</h2>
+  <figure class="honor rise">
+    <svg class="seal" viewBox="0 0 200 200" aria-hidden="true">
+      <defs><path id="sealArc" d="M100 100m-74 0a74 74 0 1 1 148 0a74 74 0 1 1-148 0"/></defs>
+      <circle class="seal-ring" cx="100" cy="100" r="94"/>
+      <circle class="seal-ring seal-in" cx="100" cy="100" r="58"/>
+      <text class="seal-arc"><textPath href="#sealArc" startOffset="0" textLength="458" lengthAdjust="spacing">TEAM OF EXCELLENCE · TAIWAN · 卓越團隊獎 ·</textPath></text>
+      <text class="seal-year" x="100" y="100" dy=".35em" text-anchor="middle">2026</text>
+    </svg>
+    <figcaption>
+      <p class="honor-lab" data-i18n="aw.flab">Presidential Office, Taipei</p>
+      <h3 data-i18n="aw.2h">Presented by the President</h3>
+      <p data-i18n="aw.2p">President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.</p>
+      <a href="https://moda.gov.tw/en/press/press-releases/21812" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a>
+    </figcaption>
+  </figure>
   <ul>
     <li class="rise"><h3 data-i18n="aw.1h">Honored by Taiwan’s government</h3><div><p data-i18n="aw.1p">The Ministry of Digital Affairs named OwnVoice a Team of Excellence, the top honor in its international program. We were one of two teams chosen, out of 226 from 41 countries and regions.</p><a href="https://moda.gov.tw/en/press/press-releases/21524" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
-    <li class="rise"><h3 data-i18n="aw.2h">Presented by the President</h3><div><p data-i18n="aw.2p">President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.</p><a href="https://moda.gov.tw/en/press/press-releases/21812" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
   </ul>
   <div class="press" id="press">
     <h3 id="pressTitle" data-i18n="press.h">In the news</h3>

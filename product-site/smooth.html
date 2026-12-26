@@ -578,6 +578,12 @@ html.has-drop :is(input,textarea,select,[contenteditable]){cursor:auto}
 html:lang(zh) .contact h1{letter-spacing:0;line-height:1.1}
 .contact-intro p{max-width:40ch;color:var(--mute)}
 .contact-intro .contact-privacy{margin-top:22px;padding-left:16px;border-left:3px solid var(--voice);font-size:1rem}
+.contact-direct{display:grid;gap:14px;margin-top:28px}
+.contact-direct dt{font-size:.8125rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+html:lang(zh) .contact-direct dt{letter-spacing:0;text-transform:none}
+.contact-direct dd{margin:2px 0 0}
+.contact-direct a{font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:rgb(36 72 224/.35);text-underline-offset:4px;overflow-wrap:anywhere;transition:text-decoration-color .2s,color .2s}
+.contact-direct a:hover{color:var(--blue);text-decoration-color:var(--blue)}
 .contact-card{display:grid;gap:20px;padding:clamp(1.5rem,3.5vw,2.75rem);border-radius:var(--big);background:linear-gradient(150deg,rgb(255 255 255/.66),rgb(255 255 255/.32));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:var(--glass-edge),0 40px 90px -40px rgb(10 17 48/.45)}
 .field{display:grid;gap:8px;scroll-margin-top:130px}
 .field label{font-weight:600;font-size:1rem}
@@ -601,6 +607,47 @@ html:lang(zh) .contact h1{letter-spacing:0;line-height:1.1}
 @media(max-width:860px){.contact{grid-template-columns:minmax(0,1fr)}.contact-glow i{width:70vw!important}}
 @media(max-width:860px){.panes{margin-top:1.5rem;height:min(92vw,420px)}.pane{--w:min(74%,400px)}.pane-pitch{--z:80}.pane-breath{--z:-80}}
 
+
+/* --------------------------------------------------------------- recognition */
+.cred{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:22px;font:500 .875rem/1.3 var(--mono);letter-spacing:.02em;color:var(--mute);text-decoration:none}
+.cred span{position:relative;padding-left:16px}
+.cred span::before{content:"";position:absolute;left:0;top:.42em;width:8px;height:8px;border-radius:50%;background:var(--voice)}
+.cred span+span::before{background:var(--blue)}
+.cred:hover{color:var(--ink)}
+.honor{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:clamp(1.5rem,4vw,4rem);align-items:center;margin:0 0 clamp(2.5rem,5vw,4.5rem);padding:clamp(1.75rem,4vw,3.5rem);border-radius:28px;background:var(--night);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+.honor::before{content:"";position:absolute;inset:-40%;z-index:-1;background:radial-gradient(closest-side at 20% 30%,rgb(36 72 224/.55),transparent 70%),radial-gradient(closest-side at 85% 80%,rgb(255 106 31/.35),transparent 70%)}
+.honor h3{font-size:clamp(1.75rem,3.6vw,3.25rem);letter-spacing:-.04em;line-height:1.05;margin:10px 0 16px}
+.honor p{color:rgb(255 255 255/.72);max-width:46ch}
+.honor .honor-lab{font:500 .8125rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+.seal{width:100%;overflow:visible}
+.seal-ring{fill:none;stroke:var(--amber);stroke-width:2}
+.seal-in{stroke:rgb(255 255 255/.35);stroke-width:1.5}
+.seal-arc{fill:rgb(255 255 255/.8);font:600 11.5px var(--mono);letter-spacing:.14em}
+.seal-year{fill:#fff;font:700 38px var(--face);letter-spacing:-.03em}
+.awards>ul>li{position:relative;isolation:isolate}
+.awards>ul>li::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--tint);transform:scaleY(0);transform-origin:bottom;transition:transform .5s var(--out)}
+.awards>ul>li:hover::before{transform:none}
+@media (max-width:720px){.honor{grid-template-columns:1fr}.seal{max-width:150px}}
+
+/* --------------------------------------------------------------- finishing motion */
+/* a thin bar that fills as the page scrolls (CSS only; browsers without scroll timelines skip it) */
+.progress{position:fixed;inset:0 0 auto;height:3px;z-index:100;background:linear-gradient(90deg,var(--blue),var(--voice));transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+/* a soft light that sweeps across a button on hover */
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgb(255 255 255/.35) 50%,transparent 70%);translate:-120% 0;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  .btn:hover::after{translate:120% 0;transition:translate .8s var(--out)}
+  .seal-arc{transform-box:view-box;transform-origin:50% 50%;animation:seal-turn 60s linear infinite}
+  .seal-ring{stroke-dasharray:600;stroke-dashoffset:600}
+  .honor.in .seal-ring,html:not(.moving) .seal-ring{stroke-dashoffset:0;transition:stroke-dashoffset 1.8s var(--inout) .2s}
+  @supports (animation-timeline:scroll()){
+    .progress{animation:progress linear both;animation-timeline:scroll(root)}
+  }
+}
+@media (prefers-reduced-motion:reduce){.progress{display:none}}
+@keyframes progress{to{transform:scaleX(1)}}
+@keyframes seal-turn{to{rotate:360deg}}
+.honor a{display:inline-block;margin-top:12px;color:#fff;font-weight:600;text-underline-offset:4px}
 /* The "Try it" section (try.js, live.js): shared by index.html and buildpage.html.
    Needs the page to define --ink --mute --rule --night --blue --voice --mono --pad --gap --big and the glass tokens. */
 .try .live{margin:0 var(--pad) var(--gap);padding:clamp(1.625rem,4vw,4rem);border-radius:var(--big);background:var(--blue);color:#fff;display:grid;gap:18px}
@@ -695,6 +742,7 @@ try {
 </script>
 </head>
 <body>
+<div class="progress" aria-hidden="true"></div>
 <div class="opening" aria-hidden="true">
   <i class="op-line op-t"></i><i class="op-line op-b"></i><i class="op-line op-l"></i><i class="op-line op-r"></i>
   <i class="op-dot"></i><i class="op-dot"></i><i class="op-dot"></i><i class="op-dot"></i>
@@ -731,6 +779,7 @@ try {
         <a class="btn btn-ink" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="hero.cta">Try the live demo</a>
         <a class="btn btn-quiet" href="#hear" data-i18n="hero.more">Listen to an example</a>
       </div>
+      <a class="cred rise" href="#recognition"><span data-i18n="hero.cred1">Honored by Taiwan’s government</span><span data-i18n="hero.cred2">Award presented by the President</span></a>
     </div>
   </div>
   <div class="band">
@@ -841,7 +890,7 @@ try {
     </figcaption>
   </figure>
   <div class="results-notes">
-    <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Wrong tones dropped from 10.1% of syllables to 0.6%.</p>
+    <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Among syllables whose sounds were otherwise right, the wrong-tone rate per recording averaged 10.1% with Whisper and 0.6% with OwnVoice.</p>
     <p class="rise" data-i18n="res.n2" data-i18n-html><b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.</p>
   </div>
   <div class="mine" id="personal">
@@ -856,7 +905,7 @@ try {
         <div style="--v:19"><dt data-i18n="me.1">40 from another patient</dt><dd>19</dd></div>
         <div class="is-own" style="--v:14"><dt data-i18n="me.2">40 of their own</dt><dd>14</dd></div>
       </dl>
-      <p data-i18n="me.note">This test used a faster setting than the chart above, so it starts at 18 instead of 16. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.</p>
+      <p data-i18n="me.note">This test used a faster setting than the chart above, so it starts at 18 instead of 16. With the chart’s setting, a smaller check showed an 18% drop. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.</p>
     </figure>
   </div>
   <div class="limits" id="limits">
@@ -1021,9 +1070,23 @@ try {
 
 <section class="awards" id="recognition" aria-labelledby="awTitle">
   <h2 id="awTitle" data-i18n="aw.h2">Recognition</h2>
+  <figure class="honor rise">
+    <svg class="seal" viewBox="0 0 200 200" aria-hidden="true">
+      <defs><path id="sealArc" d="M100 100m-74 0a74 74 0 1 1 148 0a74 74 0 1 1-148 0"/></defs>
+      <circle class="seal-ring" cx="100" cy="100" r="94"/>
+      <circle class="seal-ring seal-in" cx="100" cy="100" r="58"/>
+      <text class="seal-arc"><textPath href="#sealArc" startOffset="0" textLength="458" lengthAdjust="spacing">TEAM OF EXCELLENCE · TAIWAN · 卓越團隊獎 ·</textPath></text>
+      <text class="seal-year" x="100" y="100" dy=".35em" text-anchor="middle">2026</text>
+    </svg>
+    <figcaption>
+      <p class="honor-lab" data-i18n="aw.flab">Presidential Office, Taipei</p>
+      <h3 data-i18n="aw.2h">Presented by the President</h3>
+      <p data-i18n="aw.2p">President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.</p>
+      <a href="https://moda.gov.tw/en/press/press-releases/21812" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a>
+    </figcaption>
+  </figure>
   <ul>
     <li class="rise"><h3 data-i18n="aw.1h">Honored by Taiwan’s government</h3><div><p data-i18n="aw.1p">The Ministry of Digital Affairs named OwnVoice a Team of Excellence, the top honor in its international program. We were one of two teams chosen, out of 226 from 41 countries and regions.</p><a href="https://moda.gov.tw/en/press/press-releases/21524" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
-    <li class="rise"><h3 data-i18n="aw.2h">Presented by the President</h3><div><p data-i18n="aw.2p">President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.</p><a href="https://moda.gov.tw/en/press/press-releases/21812" target="_blank" rel="noopener noreferrer" data-i18n="aw.src">Read the announcement</a></div></li>
   </ul>
   <div class="press" id="press">
     <h3 id="pressTitle" data-i18n="press.h">In the news</h3>
@@ -1128,7 +1191,7 @@ const STR = {
     "lim.2": "<b>New wording.</b> On sentences with character pairs the model hadn’t seen in training, errors fell by 54%. On familiar wording they fell by 81%.",
     "lim.1": "<b>Everyday conversation.</b> The Mandarin recordings are short smart-home commands from one public research collection. The patients’ conditions include cerebral palsy and Wilson’s disease. We haven’t tested stroke or Parkinson’s speech separately.",
     "lim.h": "What we haven’t shown yet",
-    "me.note": "This test used a faster setting than the chart above, so it starts at 18 instead of 16. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.",
+    "me.note": "This test used a faster setting than the chart above, so it starts at 18 instead of 16. With the chart’s setting, a smaller check showed an 18% drop. We fixed the analysis plan before running it. Each patient’s recordings probably come from a single session, so the gain could be smaller on another day or with another microphone.",
     "me.2": "40 of their own",
     "me.1": "40 from another patient",
     "me.0": "No personal recordings",
@@ -1176,7 +1239,7 @@ const STR = {
     "res.p": "Each column is one patient. The open dot is how many mistakes Whisper made per 100 characters, and the solid dot is OwnVoice. OwnVoice had never heard any of these people before.",
     "res.kBase": "Whisper, average 75",
     "res.kOwn": "OwnVoice, average 16",
-    "res.n1": "<b>Tones.</b> Wrong tones dropped from 10.1% of syllables to 0.6%.",
+    "res.n1": "<b>Tones.</b> Among syllables whose sounds were otherwise right, the wrong-tone rate per recording averaged 10.1% with Whisper and 0.6% with OwnVoice.",
     "res.n2": "<b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.",
     "use.h2": "What you can use today, and what’s still coming",
     "st.now": "Working now",
@@ -1211,6 +1274,9 @@ const STR = {
     "aw.1p": "The Ministry of Digital Affairs named OwnVoice a Team of Excellence, the top honor in its international program. We were one of two teams chosen, out of 226 from 41 countries and regions.",
     "aw.2h": "Presented by the President",
     "aw.2p": "President Lai Ching-te presented the award to our team at the Presidential Office on December 13, 2026.",
+    "hero.cred1": "Honored by Taiwan’s government",
+    "hero.cred2": "Award presented by the President",
+    "aw.flab": "Presidential Office, Taipei",
     "foot.h2": "Want it fully private?",
     "foot.p": "Run the model on your own computer and the audio never leaves it. No account needed. The online demo is the only exception, since it runs on a shared server.",
     "foot.lic": "Free for noncommercial use under the PolyForm Noncommercial License",
@@ -1284,6 +1350,8 @@ const STR = {
     "contact.e.name": "Add your name, up to 100 characters.",
     "contact.e.email": "Add an email address we can reply to.",
     "contact.e.msg": "Write at least 10 characters, up to 4000.",
+    "contact.d.mail": "Email us directly",
+    "contact.d.gh": "Code, bugs and ideas",
     "contact.privacy": "Sent straight to our inbox over an encrypted connection. No tracking, no account, and nothing is stored on this site.",
     "lang.other": "中文",
     "lang.label": "Switch to Chinese",
@@ -1370,7 +1438,7 @@ const STR = {
     "lim.2": "<b>沒見過的說法。</b>句子裡有模型訓練時沒見過的字詞組合時，錯誤減少 54%；熟悉的說法則減少 81%。",
     "lim.1": "<b>日常對話。</b>中文錄音是一個公開研究資料庫裡簡短的智慧家電指令，病人的狀況包括腦性麻痺和威爾森氏症。我們還沒有單獨測試過中風或帕金森氏症的語音。",
     "lim.h": "我們還沒證明的事",
-    "me.note": "這項測試用的設定比上圖快，所以起點是 18，不是 16。分析方法在測試之前就先定好了。每位病人的錄音很可能是同一次錄下的，換一天或換一支麥克風，進步可能會變小。",
+    "me.note": "這項測試用的設定比上圖快，所以起點是 18，不是 16。改用上圖的設定，一項規模較小的測試顯示錯誤減少 18%。分析方法在測試之前就先定好了。每位病人的錄音很可能是同一次錄下的，換一天或換一支麥克風，進步可能會變小。",
     "me.2": "40 段自己的錄音",
     "me.1": "40 段別人的錄音",
     "me.0": "沒有個人錄音",
@@ -1418,7 +1486,7 @@ const STR = {
     "res.p": "每一欄是一位病人。空心圓是 Whisper 每 100 個字錯了幾個，實心圓是 OwnVoice。這些人的聲音，OwnVoice 之前一次都沒聽過。",
     "res.kBase": "Whisper，平均 75",
     "res.kOwn": "OwnVoice，平均 16",
-    "res.n1": "<b>聲調。</b>聲調聽錯的音節，從 10.1% 降到 0.6%。",
+    "res.n1": "<b>聲調。</b>在聲母和韻母都正確的音節中，每段錄音的聲調錯誤率平均是：Whisper 10.1%，OwnVoice 0.6%。",
     "res.n2": "<b>英文。</b>英文也有幫助，只是比較少：8 位說英文的病人，每 100 個字元的錯誤從 50 個降到 36 個。",
     "use.h2": "現在能用的，和還在做的",
     "st.now": "可以使用",
@@ -1453,6 +1521,9 @@ const STR = {
     "aw.1p": "數位發展部公布 OwnVoice 獲得國際組最高榮譽「卓越團隊獎」。來自 41 個國家和地區的 226 支團隊中，只有兩支獲選。",
     "aw.2h": "總統親自頒獎",
     "aw.2p": "2026 年 12 月 13 日，賴清德總統在總統府親自頒獎給我們的團隊。",
+    "hero.cred1": "獲臺灣政府表揚",
+    "hero.cred2": "總統親自頒獎",
+    "aw.flab": "臺北・總統府",
     "foot.h2": "想要完全私密？",
     "foot.p": "在自己的電腦上跑模型，錄音就不會離開那台電腦，也不用註冊帳號。唯一的例外是線上示範，因為它用的是共用伺服器。",
     "foot.lic": "依 PolyForm Noncommercial 授權，非商業用途免費",
@@ -1526,6 +1597,8 @@ const STR = {
     "contact.e.name": "請填名字，最多 100 個字。",
     "contact.e.email": "請填一個我們能回信的電子郵件。",
     "contact.e.msg": "請寫至少 10 個字，最多 4000 個字。",
+    "contact.d.mail": "直接寫信給我們",
+    "contact.d.gh": "程式碼、錯誤回報與想法",
     "contact.privacy": "透過加密連線直接寄到我們的信箱。不追蹤、不用帳號，這個網站也不會保存任何內容。",
     "lang.other": "English",
     "lang.label": "切換為英文",
@@ -1858,11 +1931,11 @@ if (!still) {
  * The site is static and has no backend of its own, so the model address is
  * supplied at runtime:
  *
- *   ?api=https://something.ngrok-free.app   sets it and remembers it
+ *   ?api=https://something.ngrok-free.app   sets it for this tab
  *   ?api=                                    clears it
  *
- * The chosen address is kept in localStorage so a visitor does not have to
- * paste it again. With nothing set, a local preview talks to the API on its
+ * The chosen address is kept in sessionStorage, for this tab only, and must be
+ * https (or http on localhost). With nothing set, a local preview talks to the API on its
  * default port, and the public site uses PUBLIC_API once a hosted server exists.
  * try.js checks the server and only then calls OV.enableLive().
  *
@@ -1891,14 +1964,26 @@ const HDRS = { "ngrok-skip-browser-warning": "true" };
 
 /* ------------------------------------------------------------ api address */
 
+/* Only https servers, or plain http on this machine. A ?api= link is kept for this tab
+   only (sessionStorage), so a link someone else sends cannot quietly route a visitor's
+   audio to their server on every later visit. try.js shows the host when it is not ours. */
+function safeApi(v) {
+  try {
+    const u = new URL(v);
+    const local = /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+    if (u.username || u.password || !(u.protocol === "https:" || (local && u.protocol === "http:"))) return null;
+    return u.origin + u.pathname.replace(/\/+$/, "");
+  } catch (e) { return null; }
+}
+
 function resolveApi() {
   const q = new URLSearchParams(location.search);
   if (q.has("api")) {
-    const v = (q.get("api") || "").trim().replace(/\/+$/, "");
-    try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {}
-    return v || null;
+    const v = safeApi((q.get("api") || "").trim());
+    try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) {}
+    if (v) return v;
   }
-  try { const v = localStorage.getItem(KEY); if (v) return v; } catch (e) {}
+  try { const v = safeApi(sessionStorage.getItem(KEY) || ""); if (v) return v; } catch (e) {}
   return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? LOCAL_API : (PUBLIC_API || null);
 }
 
@@ -2106,7 +2191,7 @@ async function enableLive() {
   window.addEventListener("beforeunload", () => { if (recording) stop(); });
 }
 
-window.OV = { API, HDRS, encodeWav, downsample, enableLive };
+window.OV = { API, CUSTOM: !!API && API !== LOCAL_API && API !== PUBLIC_API, HDRS, encodeWav, downsample, enableLive };
 </script>
 <script>
 /**
@@ -2437,6 +2522,12 @@ window.OV = { API, HDRS, encodeWav, downsample, enableLive };
       const h = await r.json();
       serverUp = true;
       setBadge(h.device === "cuda" ? "try.upGpu" : "try.upCpu", "up");
+      if (OV.CUSTOM) {  // a ?api= link: say plainly where the audio goes
+        const n = document.createElement("p");
+        n.className = "try-server try-host";
+        n.textContent = "\u2192 " + new URL(OV.API).host;
+        $("tryServer").after(n);
+      }
       OV.enableLive();
     } catch (e) { offline(); }
   }

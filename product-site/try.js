@@ -326,6 +326,12 @@
       const h = await r.json();
       serverUp = true;
       setBadge(h.device === "cuda" ? "try.upGpu" : "try.upCpu", "up");
+      if (OV.CUSTOM) {  // a ?api= link: say plainly where the audio goes
+        const n = document.createElement("p");
+        n.className = "try-server try-host";
+        n.textContent = "\u2192 " + new URL(OV.API).host;
+        $("tryServer").after(n);
+      }
       OV.enableLive();
     } catch (e) { offline(); }
   }

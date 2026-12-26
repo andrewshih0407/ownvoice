@@ -115,8 +115,9 @@ export function Screening() {
               OwnVoice is a research prototype built on public speech
               data and research recordings of patients. It is an
               accessibility aid, not a medical device, and it does not diagnose
-              anything. Results come from research recordings of 29 patients and
-              from simulated speech; there has been no clinical trial. Do not upload real patient information.
+              anything. Results come from research recordings of short commands by
+              29 patients and from simulated speech, not a clinical study. Do not
+              upload real patient information.
             </p>
           </Reveal>
         </div>

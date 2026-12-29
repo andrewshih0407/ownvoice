@@ -51,6 +51,11 @@ type Strings = {
   stageStop: string;
   stageExit: string;
   speakTitle: string;
+  compareWith: string;
+  compareNone: string;
+  adapter: string;
+  /** Picker labels for the server's model ids (GET /models). Unknown ids use the server's label. */
+  models: Record<string, [string, string]>;
 };
 
 export const T: Record<Lang, Strings> = {
@@ -90,6 +95,15 @@ export const T: Record<Lang, Strings> = {
     stageStop: "Stop",
     stageExit: "Exit (Esc)",
     speakTitle: "Read this segment aloud",
+    compareWith: "Compare with",
+    compareNone: "Nothing",
+    adapter: "Personal adapter",
+    models: {
+      base: ["Stock Whisper small", "not fine-tuned · the baseline"],
+      sim_zh: ["OwnVoice v1", "simulated speech only"],
+      sim_en: ["OwnVoice English v1", "English only"],
+      turbo: ["Stock large-v3-turbo", "not fine-tuned · larger"],
+    },
   },
   zh: {
     title: "即時語音辨識",
@@ -125,5 +139,14 @@ export const T: Record<Lang, Strings> = {
     stageStop: "停止",
     stageExit: "離開 (Esc)",
     speakTitle: "朗讀此段",
+    compareWith: "比較對象",
+    compareNone: "不比較",
+    adapter: "個人化轉接器",
+    models: {
+      base: ["原版 Whisper small", "未微調 · 基準"],
+      sim_zh: ["OwnVoice 第一版", "只用模擬語音訓練"],
+      sim_en: ["OwnVoice 英文第一版", "僅限英文"],
+      turbo: ["原版 large-v3-turbo", "未微調 · 較大"],
+    },
   },
 };

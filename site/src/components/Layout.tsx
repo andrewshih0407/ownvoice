@@ -2,13 +2,12 @@ import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useSmoothScroll } from "../lib/useSmoothScroll";
-import { CustomCursor } from "./CustomCursor";
 import { ToneMascot } from "./ToneMascot";
 import { SoundToggle } from "./SoundToggle";
 import { FloatingNav } from "./FloatingNav";
 import { Footer } from "../sections/Sections";
 
-// Shared chrome for every route: cursor, mascot, sound, nav, footer, plus the
+// Shared chrome for every route: mascot, sound, nav, footer, plus the
 // Lenis smooth-scroll instance. Resets scroll to top and refreshes ScrollTrigger
 // on each navigation so pinned sections measure the new page correctly.
 export function Layout() {
@@ -25,7 +24,6 @@ export function Layout() {
 
   return (
     <>
-      <CustomCursor />
       <ToneMascot />
       <SoundToggle />
       <FloatingNav />

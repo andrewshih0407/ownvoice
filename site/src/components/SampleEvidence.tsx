@@ -116,8 +116,8 @@ export function SampleEvidence() {
           ))}
 
           <p className="ev__hint">
-            Measured on simulated dysarthria, not clinical recordings. The
-            limitation is real and stated in the research notes.
+            This clip is simulated dysarthria. Results on 29 real patients are
+            in the evidence section of this page.
           </p>
         </div>
       </div>
@@ -147,9 +147,9 @@ export function SampleEvidence() {
         .ev__hint{margin:auto 0 0;padding-top:12px;font-size:12.5px;line-height:1.5;
           opacity:.7}
         .ev__res{padding:12px 14px;border-radius:12px;margin-bottom:10px;
-          background:rgba(255,255,255,.55);border-left:4px solid var(--ink)}
-        .ev__res.is-bad{border-left-color:#c2410c}
-        .ev__res.is-good{border-left-color:#15803d}
+          background:rgba(255,255,255,.55);border:2px solid var(--ink)}
+        .ev__res.is-bad{border-color:#c2410c}
+        .ev__res.is-good{border-color:#15803d}
         .ev__res-top{display:flex;justify-content:space-between;align-items:baseline;
           gap:10px;margin-bottom:5px}
         .ev__res-name{font-size:12.5px;font-weight:700;letter-spacing:.03em;

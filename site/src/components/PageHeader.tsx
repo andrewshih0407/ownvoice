@@ -23,12 +23,13 @@ export function PageHeader({
       </div>
       <style>{`
         .pagehead { padding:clamp(120px,18vh,200px) clamp(20px,5vw,72px) clamp(40px,6vh,72px); }
+        .pagehead .reveal { opacity:1; transform:none; transition:none; }
         .pagehead--light { background:var(--cream); color:var(--ink); }
-        .pagehead--dark { background:#0b0a10; color:var(--cream); }
+        .pagehead--dark { background:#0a1130; color:var(--cream); }
         .pagehead--dark .pagehead__eyebrow { color:var(--sky); }
         .pagehead__title { max-width:18ch; margin:0.2em 0 0.4em; }
         .pagehead__intro { max-width:60ch; }
-        .pagehead--dark .pagehead__intro { color:rgba(244,239,230,0.82); }
+        .pagehead--dark .pagehead__intro { color:rgba(241,244,252,0.82); }
       `}</style>
     </header>
   );

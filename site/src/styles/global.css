@@ -1,17 +1,17 @@
 :root {
   /* Acrylic palette on cream — carried over from the NeuroTrace design system */
-  --cream: #f4efe6;
-  --cream-2: #efe7d9;
-  --ink: #14110f;
-  --ink-soft: #4a443d;
+  --cream: #f1f4fc;
+  --cream-2: #dfe6fd;
+  --ink: #0d1636;
+  --ink-soft: #4b5680;
 
-  --cobalt: #3e6be0;
-  --marigold: #f4b024;
-  --tangerine: #ee6c34;
-  --grass: #3fa85b;
-  --violet: #8a5cf6;
-  --pink: #f38ab0;
-  --sky: #62c6e8;
+  --cobalt: #2448e0;
+  --marigold: #ffc46b;
+  --tangerine: #d64a08;
+  --grass: #0b8a4c;
+  --violet: #5b4be0;
+  --pink: #ffc9a8;
+  --sky: #a9c0ff;
 
   --radius-lg: 28px;
   --radius-md: 18px;
@@ -23,7 +23,7 @@
   --z-mascot: 400;
 
   --font-display: "Archivo", system-ui, sans-serif;
-  --font-body: "Figtree", system-ui, sans-serif;
+  --font-body: "Archivo", system-ui, sans-serif;
   --font-script: "Fraunces", Georgia, serif;
 }
 
@@ -46,13 +46,6 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-}
-
-/* Custom cursor: hide native on fine pointers */
-@media (pointer: fine) {
-  body {
-    cursor: none;
-  }
 }
 
 a {

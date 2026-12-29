@@ -93,7 +93,7 @@ export function SoundToggle() {
         .sound-toggle {
           position: fixed; left: 24px; bottom: 24px; z-index: var(--z-nav);
           width: 56px; height: 56px; border-radius: 999px; border: none;
-          background: rgba(20,17,15,0.9); display: grid; place-items: center;
+          background: rgba(13,22,54,0.9); display: grid; place-items: center;
           box-shadow: 0 8px 30px rgba(0,0,0,0.18);
         }
         .eq { display: flex; align-items: flex-end; gap: 3px; height: 20px; }

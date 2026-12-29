@@ -18,25 +18,25 @@ const PAIRS: Pair[] = [
     syllable: "mai",
     a: { hanzi: "買", pinyin: "mǎi", tone: 3, gloss: "buy" },
     b: { hanzi: "賣", pinyin: "mài", tone: 4, gloss: "sell" },
-    color: "#ee6c34",
+    color: "#d64a08",
   },
   {
     syllable: "tong yi",
     a: { hanzi: "統一", pinyin: "tǒng yī", tone: 3, gloss: "unify" },
     b: { hanzi: "同一", pinyin: "tóng yī", tone: 2, gloss: "the same" },
-    color: "#3e6be0",
+    color: "#2448e0",
   },
   {
     syllable: "shu",
     a: { hanzi: "書", pinyin: "shū", tone: 1, gloss: "book" },
     b: { hanzi: "樹", pinyin: "shù", tone: 4, gloss: "tree" },
-    color: "#3fa85b",
+    color: "#0b8a4c",
   },
   {
     syllable: "wen",
     a: { hanzi: "問", pinyin: "wèn", tone: 4, gloss: "ask" },
     b: { hanzi: "吻", pinyin: "wěn", tone: 3, gloss: "kiss" },
-    color: "#8a5cf6",
+    color: "#5b4be0",
   },
 ];
 
@@ -136,7 +136,7 @@ export function ToneGallery() {
 
               <svg className="tg__svg" viewBox="0 0 260 96" role="img"
                 aria-label={`Pitch contours for ${p.a.pinyin} and ${p.b.pinyin}`}>
-                <line x1="6" y1="48" x2="254" y2="48" stroke="rgba(20,17,15,0.12)" strokeWidth="1" />
+                <line x1="6" y1="48" x2="254" y2="48" stroke="rgba(13,22,54,0.12)" strokeWidth="1" />
                 <path d={contourPath(p.a.tone, flatten, 260, 96)} fill="none"
                   stroke={p.color} strokeWidth="3" strokeLinecap="round" />
                 <path d={contourPath(p.b.tone, flatten, 260, 96)} fill="none"
@@ -180,7 +180,7 @@ export function ToneGallery() {
           font-variant-numeric:tabular-nums; min-width:3.4ch; }
 
         .tg__card { background:rgba(255,255,255,0.55); border-radius:var(--radius-lg);
-          padding:clamp(18px,2.4vw,28px); box-shadow:inset 0 0 0 1px rgba(20,17,15,0.08); }
+          padding:clamp(18px,2.4vw,28px); box-shadow:inset 0 0 0 1px rgba(13,22,54,0.08); }
         .tg__head { display:flex; align-items:center; justify-content:space-between;
           margin-bottom:6px; }
         .tg__syll { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:0.82rem;

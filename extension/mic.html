@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OwnVoice: allow the microphone</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+  <style>
+    body{max-width:34rem;margin:0 auto;padding:48px 20px;min-height:auto;display:block}
+    h1{font-size:22px;letter-spacing:-.02em;margin:0 0 .4em}
+    p{margin:.4em 0 1em;color:var(--soft)}
+    button{font:inherit;font-weight:700;padding:10px 18px;border-radius:999px;border:0;
+      background:var(--ink);color:var(--white);cursor:pointer}
+    .ok{color:#1f7a3a;font-weight:700}
+    .bad{color:#b4231b;font-weight:700}
+    .zh{margin-top:2em;padding-top:1.2em;border-top:1px solid var(--rule)}
+  </style>
+</head>
+<body>
+  <h1>Allow the microphone for OwnVoice</h1>
+  <p>Chrome can't ask for microphone access inside the side panel, so it asks here, once.
+     Click the button, then choose <b>Allow</b>.</p>
+  <button id="ask">Allow microphone · 允許麥克風</button>
+  <p id="status" aria-live="polite"></p>
+  <div class="zh">
+    <p>Chrome 無法在側邊欄中詢問麥克風權限，所以會在這個分頁詢問一次。請按上方按鈕，然後選擇「允許」。</p>
+  </div>
+  <script src="mic.js"></script>
+</body>
+</html>

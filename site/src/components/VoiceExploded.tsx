@@ -31,40 +31,40 @@ const LAYERS: Layer[] = [
     key: "speaker",
     title: "The speaker",
     note: "A person with something to say. After a glossectomy, a stroke, or with Parkinson's, everything below this line stops working the way it used to.",
-    color: "#3e6be0",
+    color: "#2448e0",
   },
   {
     key: "articulators",
     title: "Articulators",
     note: "Tongue, lips, jaw, soft palate. Surgery removes tissue here; neurological disease weakens the muscles. Consonants blur first.",
-    color: "#8a5cf6",
+    color: "#5b4be0",
     damaged: true,
   },
   {
     key: "larynx",
     title: "Larynx",
     note: "The vocal folds set fundamental frequency. Lose fine control here and pitch stops moving — which in Mandarin is not a cosmetic problem.",
-    color: "#f38ab0",
+    color: "#ffc9a8",
     damaged: true,
   },
   {
     key: "waveform",
     title: "The signal",
     note: "What a microphone actually receives: slower, breathier, less precisely articulated. This is the only layer a machine ever sees.",
-    color: "#62c6e8",
+    color: "#a9c0ff",
   },
   {
     key: "contour",
     title: "The tone contour",
     note: "F0 over time. In Mandarin this is lexical — it is part of the word, not decoration on top of it. Dysarthric flattening collapses it toward a straight line.",
-    color: "#f4b024",
+    color: "#ffc46b",
     damaged: true,
   },
   {
     key: "meaning",
     title: "The word",
     note: "統一 (tǒng yī, \"unify\") becomes 同一 (tóng yī, \"the same\"). One tone apart. A different word — not an accent, and no spell-checker can catch it.",
-    color: "#ee6c34",
+    color: "#d64a08",
   },
 ];
 
@@ -331,7 +331,7 @@ export function VoiceExploded() {
 
 const VX_CSS = `
   .vx { position:relative; height:100vh; overflow:hidden; color:var(--cream);
-    background:radial-gradient(120% 90% at 50% 35%, #1c1830 0%, #100e18 55%, #0b0a10 100%); }
+    background:radial-gradient(120% 90% at 50% 35%, #1c1830 0%, #100e18 55%, #0a1130 100%); }
   .vx--flat { height:auto; padding:clamp(72px,12vh,140px) clamp(20px,5vw,72px); }
 
   .vx-head { position:absolute; top:0; left:0; right:0; z-index:6; text-align:center;
@@ -367,12 +367,12 @@ const VX_CSS = `
   .vx-panel__n { font-family:var(--font-display); font-weight:900;
     font-size:clamp(2.2rem,4.4vw,3.2rem); line-height:1; }
   .vx-panel__title { font-size:clamp(1.8rem,3.4vw,2.8rem); margin:0.1em 0 0.35em; }
-  .vx-panel__note { color:rgba(244,239,230,0.82); font-size:clamp(0.98rem,1.3vw,1.15rem);
+  .vx-panel__note { color:rgba(241,244,252,0.82); font-size:clamp(0.98rem,1.3vw,1.15rem);
     min-height:7.2em; }
   .vx-panel__flag { margin-top:0.5em; font-size:0.85rem; color:#ff9d6e; font-weight:600; }
   .vx-progress { display:flex; gap:7px; margin:1.3em 0 1.1em; }
   .vx-progress__dot { width:26px; height:4px; border-radius:999px;
-    background:rgba(244,239,230,0.2); transition:background .35s ease; }
+    background:rgba(241,244,252,0.2); transition:background .35s ease; }
   .vx-cta { background:var(--cream); color:var(--ink); border:none; border-radius:999px;
     font-family:var(--font-body); font-weight:600; font-size:0.95rem;
     padding:10px 20px; cursor:pointer; transition:background .2s; }
@@ -383,7 +383,7 @@ const VX_CSS = `
   .vx-flat__art { width:150px; }
   .vx-flat__title { font-size:1.4rem; display:flex; align-items:center; gap:10px;
     flex-wrap:wrap; }
-  .vx-flat__note { color:rgba(244,239,230,0.8); margin-top:0.3em; }
+  .vx-flat__note { color:rgba(241,244,252,0.8); margin-top:0.3em; }
 
   @media (max-width:1080px) {
     .vx-scene { grid-template-columns:1fr; }

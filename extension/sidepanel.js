@@ -56,6 +56,9 @@ const STR = {
     settings: "Settings", clear: "Clear",
     noApi: "Cannot reach the model server. Open Settings and check the address.",
     micDenied: "Microphone permission denied. Allow it and try again.",
+    micAsk: "Chrome can't ask for the microphone in this panel. A tab opened to ask once: allow it there, then press Start again.",
+    micNone: "No microphone found.",
+    micReady: "Microphone allowed. Press Start.",
     tabDenied: "Could not capture this tab. Open the tab you want captioned, then click the OwnVoice toolbar icon on it before pressing Start.",
     tabUnsupported: "Chrome does not allow capture on chrome:// pages or the Web Store. Switch to an ordinary page.",
     fastWarn: "Fast mode is stock Whisper, not the adapted model.",
@@ -70,6 +73,9 @@ const STR = {
     settings: "設定", clear: "清除",
     noApi: "無法連線至模型伺服器。請開啟設定並檢查位址。",
     micDenied: "麥克風權限遭拒。請允許後再試一次。",
+    micAsk: "Chrome 無法在側邊欄詢問麥克風權限，已開啟一個分頁詢問一次：請在該分頁允許，然後再按開始。",
+    micNone: "找不到麥克風。",
+    micReady: "已允許麥克風。請按開始。",
     tabDenied: "無法擷取此分頁。請先開啟要加字幕的分頁，在該分頁上點擊 OwnVoice 工具列圖示，然後再按開始。",
     tabUnsupported: "Chrome 不允許擷取 chrome:// 頁面或線上應用程式商店。請切換到一般網頁。",
     fastWarn: "快速模式使用原版 Whisper，並非微調後的模型。",
@@ -244,8 +250,15 @@ async function start() {
     if (source === "tab") {
       setError(m === "unsupported-tab" ? t().tabUnsupported
              : t().tabDenied + " [" + m + "]");
+    } else if (e?.name === "NotFoundError") {
+      setError(t().micNone);
+    } else if (e?.name === "NotAllowedError") {
+      // The side panel can't show Chrome's permission prompt; an extension tab can,
+      // and the grant then covers this panel too (same origin).
+      chrome.tabs.create({ url: chrome.runtime.getURL("mic.html") });
+      setError(t().micAsk);
     } else {
-      setError(t().micDenied);
+      setError(t().micDenied + " [" + m + "]");
     }
     return;
   }
@@ -404,3 +417,8 @@ async function init() {
 }
 
 init();
+
+// mic.html reports back once the user allows the microphone.
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === "micGranted") setError(t().micReady);
+});

@@ -19,7 +19,7 @@ const STAGES = [
   { n: "09", title: "Compare, matched", desc: "Baseline and fine-tuned models scored on the identical held-out speakers, broken out per severity. A mixed average would hide where the model actually improved — and severe is what matters clinically.", target: "demo" },
 ];
 
-const COLORS = ["#3e6be0", "#62c6e8", "#8a5cf6", "#f4b024", "#3fa85b", "#ee6c34", "#f38ab0", "#3e6be0", "#3fa85b"];
+const COLORS = ["#2448e0", "#a9c0ff", "#5b4be0", "#ffc46b", "#0b8a4c", "#d64a08", "#ffc9a8", "#2448e0", "#0b8a4c"];
 const TURNS = 1.9;
 const RADIUS = 235;
 const RISE = 430;
@@ -203,7 +203,7 @@ export function HelixPipeline() {
 
       <style>{`
         .helix { position:relative; color:var(--cream); overflow:hidden;
-          background-color:#0b0a10;
+          background-color:#0a1130;
           background-image:
             linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
             linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
@@ -218,13 +218,13 @@ export function HelixPipeline() {
         .helix__n { font-family:var(--font-display); font-weight:900;
           font-size:clamp(2.4rem,5vw,3.6rem); line-height:1; }
         .helix__title { font-size:clamp(2rem,4vw,3.2rem); margin:0.1em 0 0.4em; }
-        .helix__desc { color:rgba(244,239,230,0.82); font-size:clamp(1rem,1.4vw,1.2rem);
+        .helix__desc { color:rgba(241,244,252,0.82); font-size:clamp(1rem,1.4vw,1.2rem);
           min-height:7.4em; }
         .helix__explore { margin-top:1.2em; background:var(--cream); color:var(--ink);
           border:none; border-radius:999px; font-family:var(--font-body); font-weight:600;
           font-size:0.95rem; padding:10px 20px; cursor:pointer; transition:background .2s,color .2s; }
         .helix__explore:hover { background:var(--sky); }
-        .helix__hint { margin-top:1em; font-size:0.82rem; color:rgba(244,239,230,0.45); }
+        .helix__hint { margin-top:1em; font-size:0.82rem; color:rgba(241,244,252,0.45); }
 
         .helix__stage { position:relative; height:min(72vh,620px);
           transform-style:preserve-3d; perspective:1500px; }

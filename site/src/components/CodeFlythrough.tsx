@@ -133,7 +133,7 @@ export function CodeFlythrough() {
           Inside the code
         </p>
         <h2 className="display-lg">The decisions, in the actual source.</h2>
-        <p className="lead" style={{ color: "rgba(244,239,230,0.8)", marginTop: "0.8em" }}>
+        <p className="lead" style={{ color: "rgba(241,244,252,0.8)", marginTop: "0.8em" }}>
           Not a diagram — the real modules, including the measurement bug we
           found and the split discipline that keeps the numbers honest.
         </p>
@@ -163,7 +163,7 @@ export function CodeFlythrough() {
       </div>
 
       <style>{`
-        .cf { position:relative; background:#0b0a10; color:var(--cream);
+        .cf { position:relative; background:#0a1130; color:var(--cream);
           padding:clamp(72px,12vh,140px) clamp(20px,5vw,72px) 20vh; perspective:1200px; }
         .cf-head { text-align:center; margin-bottom:14vh; }
         .cf-stage { max-width:1000px; margin:0 auto; transform-style:preserve-3d; }
@@ -175,18 +175,18 @@ export function CodeFlythrough() {
         .cf-card__bar { display:flex; align-items:center; gap:8px; padding:12px 16px;
           background:#1e1b2b; border-bottom:1px solid rgba(255,255,255,0.06); }
         .cf-dot { width:11px; height:11px; border-radius:999px; background:#3a3550; }
-        .cf-dot:nth-child(1){ background:#ee6c34; }
-        .cf-dot:nth-child(2){ background:#f4b024; }
-        .cf-dot:nth-child(3){ background:#3fa85b; }
+        .cf-dot:nth-child(1){ background:#d64a08; }
+        .cf-dot:nth-child(2){ background:#ffc46b; }
+        .cf-dot:nth-child(3){ background:#0b8a4c; }
         .cf-file { margin-left:10px; font-family:ui-monospace,Menlo,Consolas,monospace;
-          font-size:0.78rem; color:rgba(244,239,230,0.5); }
+          font-size:0.78rem; color:rgba(241,244,252,0.5); }
         .cf-code { margin:0; padding:20px 22px; overflow-x:auto;
           font-family:ui-monospace,Menlo,Consolas,monospace; font-size:0.8rem; line-height:1.7;
           color:#d7d3e8; }
         .cf-note__n { font-family:var(--font-display); font-weight:900; font-size:2.4rem;
           color:var(--violet); line-height:1; }
         .cf-note__title { font-size:clamp(1.4rem,2.6vw,2.2rem); margin:0.2em 0 0.4em; }
-        .cf-note__text { color:rgba(244,239,230,0.78); }
+        .cf-note__text { color:rgba(241,244,252,0.78); }
 
         @media (max-width:820px) {
           .cf-scene { grid-template-columns:1fr; gap:20px; min-height:auto; padding:8vh 0; }

@@ -61,13 +61,13 @@ export function Method() {
         </div>
       </section>
 
-      <section className="section" style={{ background: "#0b0a10", color: "var(--cream)" }}>
+      <section className="section" style={{ background: "#0a1130", color: "var(--cream)" }}>
         <div className="container">
           <Reveal as="p" className="eyebrow" style={{ color: "var(--sky)" }}>The matched comparison</Reveal>
           <Reveal as="h2" className="display-lg" delay={60} style={{ marginBottom: "0.6em" }}>
             Both models, one test set.
           </Reveal>
-          <Reveal as="p" className="lead" delay={100} style={{ color: "rgba(244,239,230,0.82)", maxWidth: "64ch", marginBottom: "1.4em" }}>
+          <Reveal as="p" className="lead" delay={100} style={{ color: "rgba(241,244,252,0.82)", maxWidth: "64ch", marginBottom: "1.4em" }}>
             Stock Whisper-small and OwnVoice on the same 20 clips per real
             patient. Every patient is scored by a fold model that never heard
             them or their test sentences (4-fold, speaker- and text-disjoint),
@@ -97,7 +97,7 @@ export function Method() {
             </table>
           </Reveal>
 
-          <Reveal as="p" delay={80} style={{ color: "rgba(244,239,230,0.75)", marginTop: "1.2em", maxWidth: "64ch" }}>
+          <Reveal as="p" delay={80} style={{ color: "rgba(241,244,252,0.75)", marginTop: "1.2em", maxWidth: "64ch" }}>
             Trained on simulated speech alone, the model cut patient errors 25%
             and left tone almost unchanged; adding real patient speech is what
             moved both. An earlier English split leaked repeated sentences into
@@ -128,7 +128,7 @@ export function Method() {
             {RESTRICTED.map((d, i) => (
               <Reveal key={d.t} className="tile tile--ink" delay={i * 50}>
                 <h3 style={{ fontSize: "1.3rem" }}>{d.t}</h3>
-                <p style={{ color: "rgba(244,239,230,0.8)", marginTop: "0.3em" }}>{d.d}</p>
+                <p style={{ color: "rgba(241,244,252,0.8)", marginTop: "0.3em" }}>{d.d}</p>
               </Reveal>
             ))}
           </div>
@@ -145,19 +145,19 @@ export function Method() {
         </div>
       </section>
 
-      <section className="section" style={{ background: "#0b0a10", color: "var(--cream)" }}>
+      <section className="section" style={{ background: "#0a1130", color: "var(--cream)" }}>
         <div className="container">
           <Reveal as="p" className="eyebrow" style={{ color: "var(--tangerine)" }}>Prior art</Reveal>
           <Reveal as="h2" className="display-lg" delay={60} style={{ marginBottom: "0.6em" }}>
             What is already published.
           </Reveal>
-          <Reveal as="p" className="lead" delay={100} style={{ color: "rgba(244,239,230,0.82)", maxWidth: "64ch" }}>
+          <Reveal as="p" className="lead" delay={100} style={{ color: "rgba(241,244,252,0.82)", maxWidth: "64ch" }}>
             Academia Sinica, with Chi Mei Hospital, has published two-stage voice
             conversion for dysarthric speech reconstruction <em>with speaker
             identity preservation</em>. Restoring speech in a patient's own voice
             is therefore not a novel claim, and we do not make one.
           </Reveal>
-          <Reveal as="p" className="lead" delay={140} style={{ color: "rgba(244,239,230,0.82)", maxWidth: "64ch", marginTop: "1em" }}>
+          <Reveal as="p" className="lead" delay={140} style={{ color: "rgba(241,244,252,0.82)", maxWidth: "64ch", marginTop: "1em" }}>
             What their paper does not contain, anywhere in its full text, is the
             word <strong>tone</strong> — zero occurrences, against 23 mentions of
             CER, on a Mandarin corpus. That absence is the space this project
@@ -174,7 +174,7 @@ export function Method() {
         .mtable th, .mtable td { text-align:left; padding:12px 16px;
           border-bottom:1px solid rgba(255,255,255,0.12); }
         .mtable th { font-family:var(--font-body); font-size:0.78rem; text-transform:uppercase;
-          letter-spacing:0.12em; color:rgba(244,239,230,0.6); font-weight:700; }
+          letter-spacing:0.12em; color:rgba(241,244,252,0.6); font-weight:700; }
         .mtable td { font-size:1rem; }
         .mtable tr.is-total td { font-weight:700; border-top:2px solid rgba(255,255,255,0.3);
           border-bottom:none; }

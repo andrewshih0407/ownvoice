@@ -1,45 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="privacy">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Privacy policy · OwnVoice</title>
-<meta name="description" content="How OwnVoice handles your voice: recognition runs on your device, nothing is uploaded, and no data is collected." />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Privacy · OwnVoice</title>
+<meta name="description" content="What happens to your voice and your information on the OwnVoice website, in the extension and in the phone app." />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<meta name="theme-color" content="#f4efe6" />
+<meta name="theme-color" content="#f6f7fb" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Figtree:wght@400;500;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" />
-<style>
-  :root{--cream:#f4efe6;--ink:#14110f;--soft:#5d564f;--cobalt:#3e6be0;--rule:#e4ddd1}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.65 Figtree,"Noto Sans TC",system-ui,sans-serif}
-  main{max-width:44rem;margin:0 auto;padding:48px 20px 80px}
-  a{color:var(--cobalt)}
-  .brand{font:900 22px Archivo,sans-serif;text-decoration:none;color:var(--ink)}
-  .brand span{color:var(--cobalt)}
-  h1{font:900 clamp(34px,6vw,48px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;margin:32px 0 8px}
-  h2{font:800 22px/1.25 Archivo,sans-serif;margin:36px 0 6px}
-  .date{color:var(--soft);margin:0 0 24px}
-  .box{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:18px 20px;margin:20px 0}
-  hr{border:0;border-top:1px solid var(--rule);margin:56px 0 0}
-  .zh h1{font-family:"Noto Sans TC",sans-serif}
-  .zh h2{font-family:"Noto Sans TC",sans-serif;font-weight:700}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
-<main>
-  <a class="brand" href="/">Own<span>Voice</span></a>
+<body class="legal-page">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
+<header class="nav is-solid">
+  <a class="nav-brand" href="/">OwnVoice</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="/#what" data-i18n="nav.what">What it is</a>
+    <a href="/#results" data-i18n="nav.results">Results</a>
+    <a href="/#try" data-i18n="lab.try">Try it</a>
+    <a href="/#use" data-i18n="nav.use">Use it</a>
+    <a class="nav-wide" href="/#recognition" data-i18n="nav.rec">Recognition</a>
+    <a href="/#faq" data-i18n="nav.faq">Questions</a>
+    <a href="/contact.html" data-i18n="nav.contact">Contact</a>
+  </nav>
+  <button id="langBtn" class="lang" type="button" aria-label="Switch to Chinese">中文</button>
+  <a class="btn btn-small" href="/#try" data-i18n="nav.demo">Live demo</a>
+</header>
+
+<main class="legal" id="main">
   <section lang="en">
     <h1>Privacy policy</h1>
-    <p class="date">Effective 16 December 2026, updated 17 December 2026 · Applies to the OwnVoice app for iOS and Android</p>
+    <p class="legal-date">Effective 16 December 2026, updated 27 December 2026 · Covers this website, the Chrome extension and the OwnVoice phone app, which is not released yet</p>
 
-    <div class="box"><strong>In short:</strong> OwnVoice turns your speech into captions on your own phone. Your voice
+    <p class="legal-short"><strong>In short:</strong> The phone app turns your speech into captions on your own phone. Your voice
       and your captions are never sent to us or anyone else. We collect no personal data, use no analytics or ads,
       and need no account. Anything you choose to record or fill in stays on your phone unless you share a file
-      yourself.</div>
+      yourself.</p>
+
+    <h2>This website</h2>
+    <p>The site has no accounts, ads or analytics. Your browser remembers your language choice. If you set your own model
+      server, its address is kept only until you close the tab. Our host, Vercel, and Google Fonts receive your IP address when pages and fonts load.</p>
+    <p>The live demo runs on a shared server (Streamlit). Audio you send to it leaves your device, so please don't use it
+      for anything private. If you email us, we use your message and address only to reply to you.</p>
+
+    <h2>The Chrome extension</h2>
+    <p>The extension sends audio to the model server you choose. By default that is your own computer, and the audio stays
+      there. If you enter another address, the audio goes to that address.</p>
 
     <h2>What the app does with your voice</h2>
     <p>When you tap the microphone, the app listens and cuts your speech into short phrases. Each phrase is
@@ -79,7 +90,7 @@
     <h2>Microphone permission</h2>
     <p>The app asks for the microphone only to make captions. You can withdraw the permission in your phone's settings.</p>
 
-    <h2>Data we collect</h2>
+    <h2>Data the app collects</h2>
     <p>None. The app contains no analytics, crash reporting, advertising or tracking code, and it makes no network
       requests. Files leave the phone only through your phone's share sheet, when you choose to send them. Links in the app (this policy, support) open in your browser, which is governed by the browser's and
       the website's own policies.</p>
@@ -103,15 +114,17 @@
 
     <h2>Changes and contact</h2>
     <p>If this policy changes, we will update this page and its date. Questions:
-      <a href="https://github.com/andrewshih0407/ownvoice/issues">open an issue on GitHub</a>.</p>
+      <a href="/contact.html">email us</a> or <a href="https://github.com/andrewshih0407/ownvoice/issues">open an issue on GitHub</a>.</p>
   </section>
-
-  <hr />
-
-  <section class="zh" lang="zh-Hant">
+  <section lang="zh-TW">
     <h1>隱私權政策</h1>
-    <p class="date">生效日期：2026 年 12 月 16 日，更新：2026 年 12 月 17 日 · 適用於 iOS 與 Android 版 OwnVoice App</p>
-    <div class="box"><strong>簡單說：</strong>OwnVoice 在你自己的手機上把說話轉成字幕。你的聲音和字幕不會傳送給我們或任何人。我們不收集任何個人資料，不使用分析或廣告，也不需要帳號。你選擇錄下或填寫的內容都留在手機上，除非你自己分享檔案。</div>
+    <p class="legal-date">生效日期：2026 年 12 月 16 日，更新：2026 年 12 月 27 日 · 適用於本網站、Chrome 擴充功能，以及尚未上架的 OwnVoice 手機 App</p>
+    <p class="legal-short"><strong>簡單說：</strong>手機 App 在你自己的手機上把說話轉成字幕。你的聲音和字幕不會傳送給我們或任何人。我們不收集任何個人資料，不使用分析或廣告，也不需要帳號。你選擇錄下或填寫的內容都留在手機上，除非你自己分享檔案。</p>
+    <h2>本網站</h2>
+    <p>本網站沒有帳號、廣告或分析工具。瀏覽器會記住你選的語言。如果你設定了自己的模型伺服器，網址只會保留到你關閉分頁為止。載入網頁和字型時，我們的主機 Vercel 和 Google Fonts 會收到你的 IP 位址。</p>
+    <p>線上示範在共用伺服器（Streamlit）上執行。你傳送的錄音會離開你的裝置，請不要用來處理私密內容。如果你寫信給我們，你的訊息和信箱只用來回覆你。</p>
+    <h2>Chrome 擴充功能</h2>
+    <p>擴充功能會把聲音傳到你選擇的模型伺服器。預設是你自己的電腦，聲音會留在那裡。如果你填入其他網址，聲音就會傳到該網址。</p>
     <h2>App 如何處理你的聲音</h2>
     <p>按下麥克風後，App 會聆聽並把說話切成短句，每句都由完全在裝置上執行的語音模型辨識。即時字幕的錄音只在記憶體中保留到該句寫出為止，之後即被丟棄，從不儲存、也不會離開裝置。關閉網路也能使用。</p>
     <h2>字幕紀錄</h2>
@@ -135,8 +148,15 @@
     <h2>非醫療器材</h2>
     <p>OwnVoice 是溝通輔助工具，不會診斷、治療或監測任何疾病，字幕也可能出錯。</p>
     <h2>變更與聯絡</h2>
-    <p>政策若有變更，我們會更新此頁與日期。問題請<a href="https://github.com/andrewshih0407/ownvoice/issues">在 GitHub 提出 issue</a>。</p>
+    <p>政策若有變更，我們會更新此頁與日期。問題請<a href="/contact.html">寫信給我們</a>，或<a href="https://github.com/andrewshih0407/ownvoice/issues">在 GitHub 提出 issue</a>。</p>
   </section>
 </main>
+
+<footer class="contact-foot">
+  <p><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span> · <a href="/privacy" data-i18n="nav.privacy">Privacy</a> · <span data-i18n="foot.med">A research project, not a medical device</span></p>
+</footer>
+
+<script src="/i18n.js"></script>
+<script src="/glass.js"></script>
 </body>
 </html>

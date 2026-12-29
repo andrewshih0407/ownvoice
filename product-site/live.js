@@ -4,17 +4,22 @@
  * The site is static and has no backend of its own, so the model address is
  * supplied at runtime:
  *
- *   ?api=https://something.ngrok-free.app   sets it and remembers it
+ *   ?api=https://something.ngrok-free.app   sets it for this tab
  *   ?api=                                    clears it
  *
- * The chosen address is kept in localStorage so a visitor does not have to
- * paste it again. If nothing is set, or the address does not answer, the whole
- * section hides itself rather than offering a button that cannot work.
+ * The chosen address is kept in sessionStorage, for this tab only, and must be
+ * https (or http on localhost). With nothing set, a local preview talks to the API on its
+ * default port, and the public site uses PUBLIC_API once a hosted server exists.
+ * try.js checks the server and only then calls OV.enableLive().
  *
  * Capture is raw Web Audio and the WAV is built here, because the server
  * decodes with soundfile, which cannot read MediaRecorder's webm/opus. Audio is
  * cut at pauses and each phrase is sent whole, so the delay is one phrase plus
  * one inference rather than a lag that grows the longer someone talks.
+ *
+ * The model picker lists only what the server's GET /models reports. With a
+ * second model chosen, each phrase goes to both in one request and the two
+ * transcripts are shown together.
  */
 
 const TARGET_SR = 16000;
@@ -23,6 +28,8 @@ const SILENCE_MS = 420;
 const MIN_SEGMENT_S = 0.8;
 const MAX_SEGMENT_S = 4;
 const KEY = "ownvoice.api";
+const PUBLIC_API = "";           // hosted model server, once there is one
+const LOCAL_API = "http://127.0.0.1:7860";
 
 /* ngrok's free tier answers browser-looking requests with an HTML warning page
    instead of the API. This header opts out of it. Harmless on any other host. */
@@ -30,14 +37,27 @@ const HDRS = { "ngrok-skip-browser-warning": "true" };
 
 /* ------------------------------------------------------------ api address */
 
+/* Only https servers, or plain http on this machine. A ?api= link is kept for this tab
+   only (sessionStorage), so a link someone else sends cannot quietly route a visitor's
+   audio to their server on every later visit. try.js shows the host when it is not ours. */
+function safeApi(v) {
+  try {
+    const u = new URL(v);
+    const local = /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+    if (u.username || u.password || !(u.protocol === "https:" || (local && u.protocol === "http:"))) return null;
+    return u.origin + u.pathname.replace(/\/+$/, "");
+  } catch (e) { return null; }
+}
+
 function resolveApi() {
   const q = new URLSearchParams(location.search);
   if (q.has("api")) {
-    const v = (q.get("api") || "").trim().replace(/\/+$/, "");
-    try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {}
-    return v || null;
+    const v = safeApi((q.get("api") || "").trim());
+    try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) {}
+    if (v) return v;
   }
-  try { return localStorage.getItem(KEY); } catch (e) { return null; }
+  try { const v = safeApi(sessionStorage.getItem(KEY) || ""); if (v) return v; } catch (e) {}
+  return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? LOCAL_API : (PUBLIC_API || null);
 }
 
 const API = resolveApi();
@@ -73,6 +93,44 @@ function encodeWav(pcm, rate) {
   return new Blob([v], { type: "audio/wav" });
 }
 
+/* ----------------------------------------------------------------- models */
+
+let MODELS = [];   // from GET /models, Mandarin-capable only; empty on an older server
+
+function modelName(m) {
+  if (m.id.startsWith("lora:")) return T("live.adapter") + " " + m.id.slice(5);
+  const k = "model." + m.id;
+  return T(k) === k ? m.label : T(k);
+}
+
+function fillPickers() {
+  const main = $("liveModel"), cmp = $("liveCompare");
+  const keep = [main.value, cmp.value];
+  main.replaceChildren(...MODELS.map((m) => new Option(modelName(m), m.id)));
+  cmp.replaceChildren(new Option(T("live.none"), ""),
+    ...MODELS.map((m) => new Option(modelName(m), m.id)));
+  main.value = MODELS.some((m) => m.id === keep[0]) ? keep[0] : (MODELS.find((m) => m.default) || MODELS[0]).id;
+  cmp.value = MODELS.some((m) => m.id === keep[1]) ? keep[1] : "";
+}
+
+async function loadModels() {
+  try {
+    const r = await fetch(API + "/models", { cache: "no-store", headers: HDRS });
+    if (!r.ok) return;
+    MODELS = (await r.json()).models.filter((m) => m.languages.includes("zh"));
+  } catch (e) { return; }
+  if (!MODELS.length) return;
+  fillPickers();
+  $("liveModels").hidden = false;
+  window.addEventListener("ownvoice:lang", fillPickers);
+}
+
+function chosenModels() {
+  if (!MODELS.length) return [];
+  const a = $("liveModel").value, b = $("liveCompare").value;
+  return b && b !== a ? [a, b] : [a];
+}
+
 /* ------------------------------------------------------------------- live */
 
 let ctx = null, stream = null, node = null;
@@ -91,21 +149,41 @@ function addLine(text, pending) {
   return p;
 }
 
+function showResults(el, results) {
+  el.className = "live__line";
+  if (results.length < 2) {
+    el.textContent = results[0].transcript || T("live.nothing");
+    return;
+  }
+  el.replaceChildren(...results.map((r) => {
+    const m = MODELS.find((x) => x.id === r.model) || { id: r.model, label: r.label };
+    const row = document.createElement("span");
+    row.style.display = "block";
+    const tag = document.createElement("small");
+    tag.style.opacity = "0.6";
+    tag.textContent = modelName(m) + "  ";
+    row.append(tag, r.transcript || T("live.nothing"));
+    return row;
+  }));
+}
+
 function send(pcm, rate) {
   const el = addLine(T("live.listening"), true);
   const wav = encodeWav(downsample(pcm, rate), TARGET_SR);
+  const ids = chosenModels();
   const fd = new FormData();
   fd.append("file", wav, "chunk.wav");
-  fd.append("mode", "tuned");
+  // An older server has no /models: fall back to the one-model live endpoint.
+  if (ids.length) { fd.append("models", ids.join(",")); fd.append("baseline", "false"); }
+  else fd.append("mode", "tuned");
 
   queue = queue
-    .then(() => fetch(API + "/transcribe_chunk",
+    .then(() => fetch(API + (ids.length ? "/transcribe" : "/transcribe_chunk"),
       { method: "POST", body: fd, headers: HDRS }))
     .then(async (r) => {
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
-      el.className = "live__line";
-      el.textContent = j.transcript || T("live.nothing");
+      showResults(el, j.results || [{ model: "tuned", transcript: j.transcript }]);
     })
     .catch(() => {
       el.className = "live__line is-err";
@@ -179,20 +257,11 @@ function stop() {
   $("liveBtn").classList.remove("is-rec");
 }
 
-/* Only reveal the section if a model is actually answering. A dead button is
-   worse than no button on a page people are deciding whether to trust. */
-async function init() {
-  const section = $("live");
-  if (!API) return;
-  try {
-    const r = await fetch(API + "/health", { cache: "no-store", headers: HDRS });
-    if (!(r.headers.get("content-type") || "").includes("json")) return;
-    if (!r.ok) return;
-  } catch (e) { return; }
-
-  section.hidden = false;
+/* Called by try.js once /health has answered, so the button is never dead. */
+async function enableLive() {
+  await loadModels();
   $("liveBtn").addEventListener("click", () => (recording ? stop() : start()));
   window.addEventListener("beforeunload", () => { if (recording) stop(); });
 }
 
-init();
+window.OV = { API, CUSTOM: !!API && API !== LOCAL_API && API !== PUBLIC_API, HDRS, encodeWav, downsample, enableLive };

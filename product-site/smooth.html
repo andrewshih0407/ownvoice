@@ -279,12 +279,14 @@ html:lang(zh) .what-p{max-width:22em;letter-spacing:0;line-height:1.4}
 .key-solid::before{background:var(--blue);border-color:var(--blue)}
 .readout{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute)}
 .results-notes{margin-top:clamp(2.75rem,5vw,4.75rem);display:grid;grid-template-columns:1fr 1fr;gap:28px clamp(1.75rem,4vw,4.5rem);color:var(--mute)}
+.results-more{margin-top:clamp(1.75rem,3vw,2.5rem)}
 .results-notes b{display:block;font-size:1.2rem;font-weight:600;color:var(--ink);margin-bottom:4px}
 
 /* one person's own recordings */
 .mine{margin-top:clamp(3.5rem,7vw,6.5rem);padding:clamp(1.75rem,4vw,3.75rem);border-radius:var(--big);background:var(--tint);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(2rem,5vw,5rem);align-items:center}
 .mine h3,.limits h3{font-size:clamp(1.8rem,3vw,2.9rem);letter-spacing:-.04em;line-height:1.08;margin-bottom:18px}
 html:lang(zh) :is(.mine,.limits,.orgs) h3{letter-spacing:0;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:860px){html:lang(zh) :is(.mine,.limits,.orgs) h3{word-break:normal}}
 .mine p{color:var(--mute);max-width:48ch}
 .mine figure{margin:0}
 .mine figcaption{font-weight:600;margin-bottom:16px}
@@ -761,6 +763,7 @@ try {
     <a href="#try" data-i18n="lab.try">Try it</a>
     <a href="#use" data-i18n="nav.use">Use it</a>
     <a class="nav-wide" href="#recognition" data-i18n="nav.rec">Recognition</a>
+    <a href="/research/" data-i18n="nav.research">Research</a>
     <a href="#faq" data-i18n="nav.faq">Questions</a>
     <a href="/contact.html" data-i18n="nav.contact">Contact</a>
   </nav>
@@ -774,7 +777,7 @@ try {
   <div class="hero-copy">
     <h1 id="heroTitle"><span class="sr" data-i18n="hero.sr">Captions for speech changed by a stroke, Parkinson’s disease, ALS and other conditions</span><span class="h1-art" aria-hidden="true"></span></h1>
     <div class="hero-side">
-      <p class="rise" data-i18n="hero.lede">When a stroke or Parkinson’s slurs someone’s speech, the people around them start to struggle to follow, and so does their phone. OwnVoice is a speech recognizer we trained on that kind of speech, so it can write down what they actually said.</p>
+      <p class="rise" data-i18n="hero.lede">When a stroke or Parkinson’s slurs someone’s speech, the people around them start to struggle to follow, and so does their phone. OwnVoice is a speech recognizer we trained on speech affected by dysarthria, so it can write down what they actually said.</p>
       <div class="hero-cta rise">
         <a class="btn btn-ink" href="https://appapppy-m7fpkveuhxbkxapu2bbkdg.streamlit.app/" target="_blank" rel="noopener noreferrer" data-i18n="hero.cta">Try the live demo</a>
         <a class="btn btn-quiet" href="#hear" data-i18n="hero.more">Listen to an example</a>
@@ -797,7 +800,7 @@ try {
 
 <section class="what" id="what" aria-labelledby="whatTitle">
   <p class="label"><b>01</b> <span data-i18n="lab.what">What it is</span></p>
-  <p class="what-p mask" id="whatTitle" data-i18n="what.p">OwnVoice listens to Mandarin that illness or surgery has made hard to follow, and turns it into text. We trained it on that kind of speech, tested it on recordings from 21 patients, and put all the code online.</p>
+  <p class="what-p mask" id="whatTitle" data-i18n="what.p">OwnVoice listens to Mandarin that illness or surgery has made hard to follow, and turns it into text. We trained it on speech affected by dysarthria, tested it on recordings from 21 patients, and put all the code online.</p>
   <div class="tone" id="tone">
     <div class="orbit">
       <div class="ring" id="tones">
@@ -893,6 +896,7 @@ try {
     <p class="rise" data-i18n="res.n1" data-i18n-html><b>Tones.</b> Among syllables whose sounds were otherwise right, the wrong-tone rate per recording averaged 10.1% with Whisper and 0.6% with OwnVoice.</p>
     <p class="rise" data-i18n="res.n2" data-i18n-html><b>English.</b> It helps in English too, just less: across 8 English-speaking patients, errors per 100 characters went from 50 to 36.</p>
   </div>
+  <p class="results-more rise"><a class="btn btn-quiet" href="/research/" data-i18n="res.more">See the full research</a></p>
   <div class="mine" id="personal">
     <div>
       <h3 data-i18n="me.h">It gets better when it learns one person’s voice</h3>
@@ -1152,7 +1156,7 @@ try {
     <canvas id="field" aria-hidden="true"></canvas>
     <p data-i18n="foot.field">Every square holds one of two tones. Click anywhere to send a wave through them.</p>
   </div>
-  <p class="foot-legal"><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><a href="/privacy" data-i18n="nav.privacy">Privacy</a><span data-i18n="foot.med">A research project, not a medical device</span></p>
+  <p class="foot-legal"><span data-i18n="foot.lic">Free for noncommercial use under the PolyForm Noncommercial License</span><a href="/research/" data-i18n="nav.research">Research</a><a href="/privacy" data-i18n="nav.privacy">Privacy</a><span data-i18n="foot.med">A research project, not a medical device</span></p>
 </footer>
 
 <script>
@@ -1203,12 +1207,14 @@ const STR = {
     "press.h": "In the news",
     "nav.privacy": "Privacy",
     "nav.rec": "Recognition",
+    "nav.research": "Research",
+    "res.more": "See the full research",
     "nav.tone": "Why pitch matters",
     "nav.results": "Results",
     "nav.use": "Use it",
     "nav.code": "Code",
     "nav.demo": "Live demo",
-    "hero.lede": "When a stroke or Parkinson’s slurs someone’s speech, the people around them start to struggle to follow, and so does their phone. OwnVoice is a speech recognizer we trained on that kind of speech, so it can write down what they actually said.",
+    "hero.lede": "When a stroke or Parkinson’s slurs someone’s speech, the people around them start to struggle to follow, and so does their phone. OwnVoice is a speech recognizer we trained on speech affected by dysarthria, so it can write down what they actually said.",
     "hero.cta": "Try the live demo",
     "hero.more": "Listen to an example",
     "hear.h2": "The same sentence, slurred four ways",
@@ -1300,7 +1306,7 @@ const STR = {
     "lab.use": "Use it",
     "lab.code": "Code",
     "lab.faq": "Questions",
-    "what.p": "OwnVoice listens to Mandarin that illness or surgery has made hard to follow, and turns it into text. We trained it on that kind of speech, tested it on recordings from 21 patients, and put all the code online.",
+    "what.p": "OwnVoice listens to Mandarin that illness or surgery has made hard to follow, and turns it into text. We trained it on speech affected by dysarthria, tested it on recordings from 21 patients, and put all the code online.",
     "hear.pick": "Pick how hard the speech is to follow",
     "res.big1": "errors per 100 characters, Whisper",
     "res.big2": "errors per 100 characters, OwnVoice",
@@ -1450,12 +1456,14 @@ const STR = {
     "press.h": "媒體報導",
     "nav.privacy": "隱私權",
     "nav.rec": "外界肯定",
+    "nav.research": "研究",
+    "res.more": "看完整的研究內容",
     "nav.tone": "為什麼聲調重要",
     "nav.results": "測試結果",
     "nav.use": "開始使用",
     "nav.code": "程式碼",
     "nav.demo": "線上示範",
-    "hero.lede": "中風、帕金森氏症這類疾病，會讓人說話變得含糊，身邊的人聽不懂，手機也聽不懂。OwnVoice 是我們用這種語音訓練出來的語音辨識，能把對方真正說的話寫下來。",
+    "hero.lede": "中風、帕金森氏症這類疾病，會讓人說話變得含糊，身邊的人聽不懂，手機也聽不懂。OwnVoice 是我們用構音障礙語音訓練出來的語音辨識，能把對方真正說的話寫下來。",
     "hero.cta": "試用線上示範",
     "hero.more": "聽一個例子",
     "hear.h2": "同一句話，四種含糊程度",
@@ -1547,7 +1555,7 @@ const STR = {
     "lab.use": "開始使用",
     "lab.code": "程式碼",
     "lab.faq": "常見問題",
-    "what.p": "OwnVoice 專門聽因為疾病或手術而變得難懂的中文，再把它變成文字。我們用這類語音訓練它，在 21 位病人的錄音上測試過，程式碼也全部放在網路上。",
+    "what.p": "OwnVoice 專門聽因為疾病或手術而變得難懂的中文，再把它變成文字。我們用構音障礙語音訓練它，在 21 位病人的錄音上測試過，程式碼也全部放在網路上。",
     "hear.pick": "選擇語音難懂的程度",
     "res.big1": "Whisper 每 100 字的錯誤",
     "res.big2": "OwnVoice 每 100 字的錯誤",
